@@ -1,0 +1,22 @@
+{
+  "name": "akaza-pose-lab",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Browser-based pose tracking lab for the Akaza Final Form pose",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "setup:assets": "node scripts/setup-assets.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.3.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

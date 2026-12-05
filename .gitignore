@@ -1,0 +1,20 @@
+.DS_Store
+.uv-cache/
+.npm-cache/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local reference media is large; keep it on disk but out of git.
+*.mov
+*.mp4
+
+# Web build and generated ML assets
+web/node_modules/
+web/dist/
+web/public/wasm/*
+web/public/models/*.task
+!web/public/wasm/.gitkeep
+!web/public/models/.gitkeep
+
+*.log
