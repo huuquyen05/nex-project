@@ -3,6 +3,8 @@ import {
   PoseLandmarker,
   type NormalizedLandmark,
 } from '@mediapipe/tasks-vision';
+import { extractFeatures, type FeatureResult } from './features';
+import { FeaturePanel } from './feature-panel';
 import './style.css';
 
 const CANVAS_WIDTH = 1280;
@@ -30,12 +32,19 @@ const BODY_CONNECTIONS = [
   [28, 32],
 ] as const;
 
+function requireElement<T extends HTMLElement>(id: string): T {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`Missing #${id} in the page.`);
+  return element as T;
+}
+
 const video = requireElement<HTMLVideoElement>('video');
 const canvas = requireElement<HTMLCanvasElement>('canvas');
 const status = requireElement<HTMLSpanElement>('status');
 const startPanel = requireElement<HTMLDivElement>('start-panel');
 const startButton = requireElement<HTMLButtonElement>('start-button');
 const errorMessage = requireElement<HTMLParagraphElement>('error');
+const featurePanel = new FeaturePanel();
 
 const context = getCanvasContext();
 
@@ -52,12 +61,8 @@ let lastInferenceAt = 0;
 let lastVideoTime = -1;
 let lastTimestamp = 0;
 let landmarks: NormalizedLandmark[] | null = null;
-
-function requireElement<T extends HTMLElement>(id: string): T {
-  const element = document.getElementById(id);
-  if (!element) throw new Error(`Missing #${id} in the page.`);
-  return element as T;
-}
+let features: FeatureResult | null = null;
+let lastFeaturePanelUpdate = 0;
 
 function setStatus(text: string, kind: '' | 'ready' | 'error' = ''): void {
   status.textContent = text;
@@ -118,9 +123,14 @@ async function startCamera(): Promise<void> {
 
     startPanel.classList.add('hidden');
     setStatus('Tracking');
+    features = null;
+    featurePanel.update(null);
     startLoop();
   } catch (error) {
     console.error(error);
+    stream?.getTracks().forEach((track) => track.stop());
+    stream = null;
+    video.srcObject = null;
     startButton.disabled = false;
     startButton.textContent = 'Try again';
     setStatus('Camera error', 'error');
@@ -177,6 +187,9 @@ function startLoop(): void {
       try {
         const result = landmarker?.detectForVideo(video, timestamp);
         landmarks = result?.landmarks[0] ?? null;
+        features = landmarks
+          ? extractFeatures(landmarks, video.videoWidth, video.videoHeight)
+          : null;
       } catch (error) {
         console.error(error);
         running = false;
@@ -187,6 +200,12 @@ function startLoop(): void {
     }
 
     draw();
+
+    if (now - lastFeaturePanelUpdate >= 100) {
+      featurePanel.update(features);
+      lastFeaturePanelUpdate = now;
+    }
+
     window.requestAnimationFrame(tick);
   };
 

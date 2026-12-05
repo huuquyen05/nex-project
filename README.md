@@ -1,6 +1,6 @@
 # Pose Tracker
 
-A minimal browser-only webcam app that tracks a full-body pose with MediaPipe and draws the 33-point skeleton over the mirrored camera feed.
+A minimal browser-only webcam app that tracks a full-body pose with MediaPipe and shows the 33-point skeleton plus a live readout of the engineered pose features.
 
 ## Run
 
@@ -13,12 +13,65 @@ npm run dev
 
 Open <http://127.0.0.1:5173> and click **Start camera**.
 
-The pose model is cached locally under `web/public/models`; the MediaPipe WASM runtime is copied from the installed package by `setup:assets`.
+## Current behaviour
 
-## Stack
+- Mirrored webcam preview with skeleton overlay.
+- 14 scale-normalised 2D features shown live.
+- Each feature is marked green when it falls inside its target window.
+- `POSE MATCH` is shown when the full body is visible and all 14 features are in range.
+- Target windows are initial values calibrated on the stable part of the reference clip.
 
-- Vite + TypeScript
-- `@mediapipe/tasks-vision` Pose Landmarker (Lite)
-- Canvas 2D
+Relevant code:
 
-Everything runs in the browser. No frames are uploaded.
+- [`web/src/features.ts`](web/src/features.ts) — feature definitions, target windows, extraction
+- [`web/src/feature-panel.ts`](web/src/feature-panel.ts) — live readout UI
+- [`web/src/main.ts`](web/src/main.ts) — camera, pose loop, skeleton overlay
+
+## Feature validation on the reference clip
+
+The features were measured before being ported to the browser:
+
+```bash
+uv run python research/test_features.py
+```
+
+The script samples the reference clip, writes `research/video_features.csv`, and produces `research/video_features.json`. The stable held-pose section is **4.4–6.4s**.
+
+Results against the current windows:
+
+- Stable pose window: **20/20 frames matched**
+- Standing approach, 2.5–3.2s: **0/7 frames matched**
+- Leaving the pose, 6.5–8.0s: **1/15 frames matched**
+- All 33 landmarks were detected across the stable section, including the section with the baked-in effect.
+
+The initial feature assumptions were corrected by this test:
+
+| Initial assumption | Measured target |
+|---|---|
+| Raised elbow 40–145° | **31–52°** (much more bent) |
+| Raised wrist clearly above shoulder | **Wrist near shoulder height**; palm/fingers extend above |
+| Low hand near hip level | **Low wrist above the hip** by 0.32–0.62 torso units |
+| Hips at/below knees | Hips slightly **above** knees in this camera view: hip depth −0.11 to −0.04 |
+| Shoulder tilt measured directly | Negative x-direction flipped the angle; normalized to an **acute 0–90°** value |
+
+Target windows in `features.ts` are wider than the single-clip measurements to allow for body and camera variation.
+
+The raw landmark fixture in `web/tests/fixtures/target_landmarks.json` is a real frame extracted by the Python pipeline. The TypeScript extractor is tested against the Python values on that fixture.
+
+## Tests
+
+```bash
+cd web
+npm test
+npm run build
+```
+
+## Notes and limitations
+
+- MediaPipe runs with the CPU delegate in this draft; GPU acceleration can be added after profiling.
+- The heuristic is a simple all-features-in-range check. It does not have temporal smoothing, hysteresis, or a hold timer yet.
+- The target windows come from one person and one camera setup. They need data from more sessions before this is a reliable pose detector.
+- 2D angles are perspective-sensitive. A near-frontal, full-body camera view is required.
+- One person is tracked at a time.
+
+Everything runs in the browser. No camera frames are uploaded.

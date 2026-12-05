@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "test": "vitest run",
     "setup:assets": "node scripts/setup-assets.mjs"
   },
   "dependencies": {
