@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#05080d" />
+    <meta
+      name="description"
+      content="A browser-based pose tracking lab for the Akaza Final Form stance."
+    />
+    <title>Akaza Pose Lab — Stage 01</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">破</div>
+          <div>
+            <h1>AKAZA POSE LAB</h1>
+            <p>STAGE 01 / TRACKING + HEURISTIC BASELINE</p>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <span id="model-status" class="status-pill is-loading">
+            <span class="status-dot"></span>
+            <span id="model-status-text">LOADING MODEL</span>
+          </span>
+          <button id="mirror-button" class="button button--quiet" type="button">
+            Mirror on
+          </button>
+          <button id="camera-button" class="button" type="button" disabled>
+            Camera
+          </button>
+          <button id="video-button" class="button button--quiet" type="button" disabled>
+            Test video
+          </button>
+          <input id="video-input" type="file" accept="video/*" hidden />
+        </div>
+      </header>
+
+      <main class="layout">
+        <section class="main-column" aria-label="Pose tracking">
+          <div class="stage panel">
+            <video id="source-video" playsinline muted aria-hidden="true"></video>
+            <canvas id="tracking-canvas" width="1280" height="720"></canvas>
+
+            <div class="stage-topline">
+              <span id="source-badge" class="tag">NO SOURCE</span>
+              <span id="tracking-badge" class="tag tag--muted">WAITING</span>
+            </div>
+
+            <div class="stage-hint" id="stage-hint">
+              FULL BODY IN FRAME · 2–3M BACK · LANDSCAPE CAMERA
+            </div>
+
+            <div id="error-banner" class="error-banner" hidden></div>
+
+            <div id="stage-empty" class="stage-empty">
+              <div class="empty-mark" aria-hidden="true">破</div>
+              <p class="eyebrow">TRACKING LAB / DRAFT 01</p>
+              <h2>See the skeleton.<br />Earn the stance.</h2>
+              <p class="empty-copy">
+                Stand two to three metres back so your feet and hands stay in frame.
+                The lab starts with landmark tracking, then checks the pose with
+                transparent geometric rules.
+              </p>
+              <div class="empty-actions">
+                <button id="start-camera" class="button button--primary" type="button" disabled>
+                  Enable camera
+                </button>
+                <button id="start-video" class="button button--quiet" type="button" disabled>
+                  Load reference video
+                </button>
+              </div>
+              <p class="empty-note">Nothing leaves this browser. No account. No upload.</p>
+            </div>
+          </div>
+
+          <div class="lower-grid">
+            <section class="panel chart-panel" aria-labelledby="latency-heading">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">PERFORMANCE</p>
+                  <h2 id="latency-heading">Inference latency</h2>
+                </div>
+                <span id="chart-latest" class="mono-value">— ms</span>
+              </div>
+              <canvas id="latency-chart" width="720" height="160"></canvas>
+              <div class="chart-legend">
+                <span><i class="legend-line"></i> inference time</span>
+                <span>30 fps budget · 33.3 ms</span>
+              </div>
+            </section>
+
+            <section class="panel session-panel" aria-labelledby="session-heading">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">CAPTURE</p>
+                  <h2 id="session-heading">Session log</h2>
+                </div>
+                <span id="session-duration" class="mono-value">00:00</span>
+              </div>
+
+              <div class="session-grid">
+                <div>
+                  <span class="data-label">INFERENCES</span>
+                  <strong id="session-frames">0</strong>
+                </div>
+                <div>
+                  <span class="data-label">POSE RATE</span>
+                  <strong id="session-pose-rate">—</strong>
+                </div>
+                <div>
+                  <span class="data-label">FULL BODY</span>
+                  <strong id="session-fullbody-rate">—</strong>
+                </div>
+                <div>
+                  <span class="data-label">AVG INFER</span>
+                  <strong id="session-avg-infer">—</strong>
+                </div>
+                <div>
+                  <span class="data-label">MATCH FRAMES</span>
+                  <strong id="session-matches">0</strong>
+                </div>
+                <div>
+                  <span class="data-label">SOURCE</span>
+                  <strong id="session-source">—</strong>
+                </div>
+              </div>
+
+              <div class="session-actions">
+                <button id="download-csv" class="button button--tiny" type="button" disabled>
+                  Export CSV
+                </button>
+                <button id="download-json" class="button button--tiny button--quiet" type="button" disabled>
+                  Summary JSON
+                </button>
+                <button id="reset-session" class="button button--tiny button--quiet" type="button" disabled>
+                  Reset
+                </button>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <aside class="sidebar" aria-label="Pose telemetry">
+          <section class="panel score-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">BASELINE</p>
+                <h2>Heuristic score</h2>
+              </div>
+              <span id="raised-side" class="tag tag--muted">—</span>
+            </div>
+
+            <div class="score-layout">
+              <div id="score-orbit" class="score-orbit" style="--score-angle: 0deg">
+                <div class="score-inner">
+                  <span id="score-value">0</span>
+                  <small>/ 100</small>
+                </div>
+              </div>
+              <div class="score-readout">
+                <strong id="pose-state">STANDBY</strong>
+                <p id="pose-note">Waiting for a full-body pose.</p>
+              </div>
+            </div>
+
+            <div class="hold-meter" aria-label="Pose hold progress">
+              <div class="hold-labels">
+                <span>HOLD</span>
+                <span id="hold-label">0 / 450 ms</span>
+              </div>
+              <div class="hold-track"><div id="hold-fill" class="hold-fill"></div></div>
+            </div>
+          </section>
+
+          <section class="panel rules-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">EXPLAINABLE</p>
+                <h2>Rule checklist</h2>
+              </div>
+              <span id="rules-pass" class="mono-value">0 / 9</span>
+            </div>
+            <div id="rule-list" class="rule-list"></div>
+          </section>
+
+          <section class="panel metrics-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">GEOMETRY</p>
+                <h2>Live metrics</h2>
+              </div>
+            </div>
+            <div id="metric-grid" class="metric-grid"></div>
+          </section>
+
+          <section class="panel runtime-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">RUNTIME</p>
+                <h2>Tracker stats</h2>
+              </div>
+              <span id="backend-badge" class="tag tag--muted">—</span>
+            </div>
+            <div id="stat-grid" class="stat-grid"></div>
+          </section>
+
+          <section class="panel debug-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">OVERLAY</p>
+                <h2>Debug view</h2>
+              </div>
+            </div>
+            <div class="toggle-grid">
+              <label><input id="show-skeleton" type="checkbox" checked /> Skeleton</label>
+              <label><input id="show-angles" type="checkbox" checked /> Joint angles</label>
+              <label><input id="show-labels" type="checkbox" /> Landmark labels</label>
+              <label><input id="show-regions" type="checkbox" checked /> Region guides</label>
+            </div>
+          </section>
+        </aside>
+      </main>
+
+      <footer class="footer">
+        <span>AKAZA POSE LAB / STAGE 01</span>
+        <span>MediaPipe Pose Landmarker · local inference</span>
+        <span>No frames are uploaded.</span>
+      </footer>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
