@@ -1,488 +1,325 @@
-import './styles.css';
 import {
-  HEURISTIC_DEFAULTS,
-  evaluatePoseHeuristics,
-} from './core/pose-heuristics';
-import { MediaSource, type SourceInfo } from './core/media-source';
-import { PoseEngine, type PoseEngineInfo } from './core/pose-engine';
-import { RateMeter, RollingWindow } from './core/rolling-stats';
-import { SessionLog } from './core/session-log';
-import type { PoseEvaluation, PoseLandmark } from './core/types';
-import { Dashboard } from './ui/dashboard';
-import { OverlayRenderer, type OverlayOptions } from './ui/overlay-renderer';
+  FilesetResolver,
+  PoseLandmarker,
+  type NormalizedLandmark,
+} from '@mediapipe/tasks-vision';
+import './style.css';
 
+const CANVAS_WIDTH = 1280;
+const CANVAS_HEIGHT = 720;
 const INFERENCE_INTERVAL_MS = 1000 / 30;
 
-interface AppState {
-  modelInfo: PoseEngineInfo | null;
-  starting: boolean;
-  running: boolean;
-  rafId: number;
-  mirror: boolean;
-  mode: 'none' | 'camera' | 'video';
-  sourceLabel: string;
-  sessionStartedAt: number;
-  lastInferenceAt: number;
-  lastVideoTime: number;
-  lastTimestamp: number;
-  lastPoseFoundAt: number;
-  lastDashboardUpdate: number;
-  landmarks: PoseLandmark[] | null;
-  evaluation: PoseEvaluation | null;
-  poseFound: boolean;
-  score: number;
-  holdStartedAt: number;
-  holdMs: number;
-  matched: boolean;
+const BODY_CONNECTIONS = [
+  [11, 12],
+  [11, 13],
+  [13, 15],
+  [12, 14],
+  [14, 16],
+  [11, 23],
+  [12, 24],
+  [23, 24],
+  [23, 25],
+  [25, 27],
+  [24, 26],
+  [26, 28],
+  [27, 29],
+  [29, 31],
+  [27, 31],
+  [28, 30],
+  [30, 32],
+  [28, 32],
+] as const;
+
+const video = requireElement<HTMLVideoElement>('video');
+const canvas = requireElement<HTMLCanvasElement>('canvas');
+const status = requireElement<HTMLSpanElement>('status');
+const startPanel = requireElement<HTMLDivElement>('start-panel');
+const startButton = requireElement<HTMLButtonElement>('start-button');
+const errorMessage = requireElement<HTMLParagraphElement>('error');
+
+const context = getCanvasContext();
+
+function getCanvasContext(): CanvasRenderingContext2D {
+  const value = canvas.getContext('2d', { alpha: false });
+  if (!value) throw new Error('The browser could not create a 2D canvas.');
+  return value;
 }
+
+let landmarker: PoseLandmarker | null = null;
+let stream: MediaStream | null = null;
+let running = false;
+let lastInferenceAt = 0;
+let lastVideoTime = -1;
+let lastTimestamp = 0;
+let landmarks: NormalizedLandmark[] | null = null;
 
 function requireElement<T extends HTMLElement>(id: string): T {
-  const node = document.getElementById(id);
-  if (!node) throw new Error(`Missing #${id} in the page.`);
-  return node as T;
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`Missing #${id} in the page.`);
+  return element as T;
 }
 
-const video = requireElement<HTMLVideoElement>('source-video');
-const canvas = requireElement<HTMLCanvasElement>('tracking-canvas');
-
-const engine = new PoseEngine();
-const source = new MediaSource(video);
-const overlay = new OverlayRenderer(canvas);
-const dashboard = new Dashboard();
-const session = new SessionLog();
-const inferenceWindow = new RollingWindow(180);
-const inferenceRate = new RateMeter();
-const renderRate = new RateMeter();
-
-const state: AppState = {
-  modelInfo: null,
-  starting: false,
-  running: false,
-  rafId: 0,
-  mirror: true,
-  mode: 'none',
-  sourceLabel: 'No source',
-  sessionStartedAt: 0,
-  lastInferenceAt: 0,
-  lastVideoTime: -1,
-  lastTimestamp: 0,
-  lastPoseFoundAt: 0,
-  lastDashboardUpdate: 0,
-  landmarks: null,
-  evaluation: null,
-  poseFound: false,
-  score: 0,
-  holdStartedAt: 0,
-  holdMs: 0,
-  matched: false,
-};
-
-function resetTracking(): void {
-  state.landmarks = null;
-  state.evaluation = null;
-  state.poseFound = false;
-  state.score = 0;
-  state.holdStartedAt = 0;
-  state.holdMs = 0;
-  state.matched = false;
-  state.lastInferenceAt = 0;
-  state.lastVideoTime = -1;
-  state.lastTimestamp = 0;
-  state.lastPoseFoundAt = 0;
-  inferenceWindow.clear();
-  inferenceRate.clear();
-  renderRate.clear();
+function setStatus(text: string, kind: '' | 'ready' | 'error' = ''): void {
+  status.textContent = text;
+  status.className = `status ${kind}`.trim();
 }
 
-function haltLoop(): void {
-  state.running = false;
-  window.cancelAnimationFrame(state.rafId);
+function showError(message: string): void {
+  errorMessage.textContent = message;
+  errorMessage.hidden = false;
 }
 
-function beginSession(info: SourceInfo): void {
-  state.mode = info.mode;
-  state.sourceLabel = info.label;
-  state.sessionStartedAt = performance.now();
-  state.lastDashboardUpdate = 0;
-  resetTracking();
-
-  session.start({
-    source: info.label,
-    model: state.modelInfo?.model ?? 'unknown',
-    delegate: state.modelInfo?.delegate ?? 'unknown',
-    mirror: state.mirror,
-    sourceWidth: info.width,
-    sourceHeight: info.height,
-  });
-
-  dashboard.setEmptyVisible(false);
-  dashboard.setError(null);
-  dashboard.setSource(info.mode === 'camera' ? 'CAMERA' : 'TEST VIDEO', info.mode);
-  startLoop();
-  updateDashboard(performance.now());
-}
-
-function startLoop(): void {
-  haltLoop();
-  state.running = true;
-
-  const tick = (now: number) => {
-    if (!state.running) return;
-
-    const hasFrame =
-      video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0;
-    if (hasFrame) {
-      const sourceTime = video.currentTime;
-      const hasNewFrame = sourceTime !== state.lastVideoTime;
-      const inferenceDue = now - state.lastInferenceAt >= INFERENCE_INTERVAL_MS;
-      if (hasNewFrame && inferenceDue) {
-        runInference(now, sourceTime);
-      }
-    }
-
-    renderRate.mark(now);
-    overlay.render({
-      video,
-      mirror: state.mirror,
-      landmarks: state.landmarks,
-      evaluation: state.evaluation,
-      smoothedScore: state.score,
-      matched: state.matched,
-      fullBody: state.evaluation?.fullBody ?? false,
+async function loadModel(): Promise<void> {
+  try {
+    const fileset = await FilesetResolver.forVisionTasks('/wasm');
+    landmarker = await PoseLandmarker.createFromOptions(fileset, {
+      baseOptions: {
+        modelAssetPath: '/models/pose_landmarker_lite.task',
+        delegate: 'CPU',
+      },
+      runningMode: 'VIDEO',
+      numPoses: 1,
     });
 
-    if (now - state.lastDashboardUpdate >= 100) {
-      updateDashboard(now);
-    }
-
-    state.rafId = window.requestAnimationFrame(tick);
-  };
-
-  state.rafId = window.requestAnimationFrame(tick);
-}
-
-function runInference(now: number, sourceTime: number): void {
-  const timestamp = Math.max(performance.now(), state.lastTimestamp + 1);
-  state.lastTimestamp = timestamp;
-  state.lastInferenceAt = now;
-
-  try {
-    const result = engine.detect(video, timestamp);
-    state.lastVideoTime = sourceTime;
-    inferenceWindow.push(result.inferenceMs);
-    inferenceRate.mark(now);
-
-    if (!result.landmarks) {
-      state.landmarks = null;
-      state.evaluation = null;
-      state.poseFound = false;
-      state.score = 0;
-      state.holdStartedAt = 0;
-      state.holdMs = 0;
-      state.matched = false;
-      addLogRecord(now, sourceTime, result.inferenceMs, null);
-      return;
-    }
-
-    const evaluation = evaluatePoseHeuristics(
-      result.landmarks,
-      video.videoWidth,
-      video.videoHeight,
-    );
-    const recentlyTracking = state.poseFound && now - state.lastPoseFoundAt < 300;
-    const smoothing = 0.38;
-    state.landmarks = result.landmarks;
-    state.evaluation = evaluation;
-    state.poseFound = true;
-    state.lastPoseFoundAt = now;
-    state.score = recentlyTracking
-      ? state.score + (evaluation.score - state.score) * smoothing
-      : evaluation.score;
-
-    updateHold(evaluation, now);
-    addLogRecord(now, sourceTime, result.inferenceMs, evaluation);
+    setStatus('Model ready', 'ready');
+    startButton.disabled = false;
   } catch (error) {
-    console.error('Pose inference failed.', error);
-    haltLoop();
-    const message = error instanceof Error ? error.message : String(error);
-    dashboard.setError(`Pose tracking stopped: ${message}`);
-    dashboard.showToast('Pose tracking stopped. Start the source again.');
+    console.error(error);
+    setStatus('Model error', 'error');
+    showError('Could not load the pose model. Run npm run setup:assets and try again.');
   }
-}
-
-function updateHold(evaluation: PoseEvaluation, now: number): void {
-  if (evaluation.fullBody && state.score >= HEURISTIC_DEFAULTS.matchScore) {
-    if (state.holdStartedAt === 0) state.holdStartedAt = now;
-    state.holdMs = now - state.holdStartedAt;
-    state.matched = state.holdMs >= HEURISTIC_DEFAULTS.holdMs;
-  } else {
-    state.holdStartedAt = 0;
-    state.holdMs = 0;
-    state.matched = false;
-  }
-}
-
-function addLogRecord(
-  now: number,
-  sourceTime: number,
-  inferenceMs: number,
-  evaluation: PoseEvaluation | null,
-): void {
-  const rules = Object.fromEntries(
-    evaluation?.rules.map((rule) => [rule.id, rule.passed]) ?? [],
-  );
-  const rulesPassed = evaluation?.rules.filter((rule) => rule.passed).length ?? 0;
-
-  session.add({
-    elapsedMs: now - state.sessionStartedAt,
-    sourceTime,
-    inferenceMs,
-    renderFps: renderRate.perSecond,
-    inferenceFps: inferenceRate.perSecond,
-    poseFound: Boolean(evaluation),
-    fullBody: evaluation?.fullBody ?? false,
-    minVisibility: evaluation?.metrics.minVisibility ?? 0,
-    score: evaluation?.score ?? 0,
-    smoothedScore: state.score,
-    holdMs: state.holdMs,
-    matched: state.matched,
-    raisedSide: evaluation?.raisedSide ?? null,
-    rulesPassed,
-    rulesTotal: evaluation?.rules.length ?? 0,
-    rules,
-  });
-}
-
-function updateDashboard(now: number): void {
-  dashboard.update({
-    evaluation: state.evaluation,
-    poseFound: state.poseFound,
-    fullBody: state.evaluation?.fullBody ?? false,
-    score: state.score,
-    matched: state.matched,
-    holdMs: state.holdMs,
-    sourceLabel: state.sourceLabel,
-    backend: state.modelInfo?.delegate ?? '—',
-    latestInferenceMs: inferenceWindow.latest,
-    averageInferenceMs: inferenceWindow.mean,
-    p95InferenceMs: inferenceWindow.valueAtPercentile(95),
-    inferenceFps: inferenceRate.perSecond,
-    renderFps: renderRate.perSecond,
-    latencySeries: inferenceWindow.snapshot(120),
-    session: session.liveSummary(),
-  });
-  state.lastDashboardUpdate = now;
 }
 
 async function startCamera(): Promise<void> {
-  if (!dashboard.isModelReady || state.starting) return;
-
-  state.starting = true;
-  dashboard.setStarting(true);
-  dashboard.setError(null);
-  haltLoop();
-  source.stop();
-  dashboard.setEmptyVisible(true);
-  dashboard.setSource('NO SOURCE', null);
+  startButton.disabled = true;
+  startButton.textContent = 'Starting…';
+  errorMessage.hidden = true;
 
   try {
-    state.mirror = true;
-    dashboard.setMirror(true);
-    const info = await source.startCamera();
-    beginSession(info);
-  } catch (error) {
-    handleSourceError(error);
-  } finally {
-    state.starting = false;
-    dashboard.setStarting(false);
-  }
-}
-
-async function startTestVideo(file: File): Promise<void> {
-  if (!dashboard.isModelReady || state.starting) return;
-
-  state.starting = true;
-  dashboard.setStarting(true);
-  dashboard.setError(null);
-  haltLoop();
-  source.stop();
-  dashboard.setEmptyVisible(true);
-  dashboard.setSource('NO SOURCE', null);
-
-  try {
-    state.mirror = false;
-    dashboard.setMirror(false);
-    const info = await source.startVideoFile(file);
-    beginSession(info);
-    dashboard.showToast('Tip: the reference clip contains the baked-in effect.', 3200);
-  } catch (error) {
-    handleSourceError(error);
-  } finally {
-    state.starting = false;
-    dashboard.setStarting(false);
-  }
-}
-
-function handleSourceError(error: unknown): void {
-  const message = describeError(error);
-  console.error('Could not start the video source.', error);
-  dashboard.setError(message);
-  dashboard.showToast(message, 4200);
-  dashboard.setEmptyVisible(true);
-  dashboard.setSource('NO SOURCE', null);
-}
-
-function describeError(error: unknown): string {
-  if (error instanceof DOMException) {
-    switch (error.name) {
-      case 'NotAllowedError':
-        return 'Camera permission was denied. Allow camera access in the browser site settings and try again.';
-      case 'NotFoundError':
-        return 'No camera was found. Connect a camera or load a test video instead.';
-      case 'NotReadableError':
-        return 'The camera is already in use by another app. Close it and try again.';
-      case 'OverconstrainedError':
-        return 'This camera cannot provide a suitable video mode. Try another camera or browser.';
-      default:
-        return error.message || 'The camera could not be started.';
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error('This browser does not support camera access.');
     }
+
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: 'user',
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+        frameRate: { ideal: 30, max: 60 },
+      },
+    });
+
+    video.srcObject = stream;
+    video.muted = true;
+    video.playsInline = true;
+    await video.play();
+    await waitForVideo();
+
+    startPanel.classList.add('hidden');
+    setStatus('Tracking');
+    startLoop();
+  } catch (error) {
+    console.error(error);
+    startButton.disabled = false;
+    startButton.textContent = 'Try again';
+    setStatus('Camera error', 'error');
+    showError(describeCameraError(error));
   }
-  if (error instanceof Error) return error.message;
-  return 'The video source could not be started.';
 }
 
-function resetSession(): void {
-  if (!state.running) return;
-  session.clear();
-  state.sessionStartedAt = performance.now();
-  state.lastDashboardUpdate = 0;
-  resetTracking();
-  updateDashboard(performance.now());
-  dashboard.showToast('Session log cleared.');
-}
-
-function downloadText(content: string, filename: string, type: string): void {
-  const blob = new Blob([content], { type });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function fileStamp(): string {
-  return new Date().toISOString().replaceAll(':', '-').replace(/\.\d+Z$/, 'Z');
-}
-
-function exportCsv(): void {
-  if (session.length === 0) {
-    dashboard.showToast('No inference frames have been recorded yet.');
-    return;
+function waitForVideo(): Promise<void> {
+  if (video.readyState >= HTMLMediaElement.HAVE_METADATA && video.videoWidth > 0) {
+    return Promise.resolve();
   }
-  downloadText(
-    session.toCsv(),
-    `akaza-pose-log-${fileStamp()}.csv`,
-    'text/csv;charset=utf-8',
-  );
-  dashboard.showToast(`Exported ${session.length} inference frames.`);
-}
 
-function exportSummary(): void {
-  if (session.length === 0) {
-    dashboard.showToast('No inference frames have been recorded yet.');
-    return;
-  }
-  const summary = session.toSummaryJson({
-    runtime: {
-      source: state.sourceLabel,
-      mirror: state.mirror,
-      mode: state.mode,
-      latestInferenceMs: inferenceWindow.latest,
-      recentAverageInferenceMs: inferenceWindow.mean,
-      recentP95InferenceMs: inferenceWindow.valueAtPercentile(95),
-      inferenceFps: inferenceRate.perSecond,
-      renderFps: renderRate.perSecond,
-      backend: state.modelInfo?.delegate ?? 'unknown',
-      model: state.modelInfo?.model ?? 'unknown',
-      viewport: { width: video.videoWidth, height: video.videoHeight },
-      userAgent: navigator.userAgent,
-    },
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => {
+      cleanup();
+      reject(new Error('The camera did not start in time.'));
+    }, 8000);
+
+    const onReady = () => {
+      if (video.videoWidth === 0) return;
+      cleanup();
+      resolve();
+    };
+
+    const cleanup = () => {
+      window.clearTimeout(timer);
+      video.removeEventListener('loadedmetadata', onReady);
+      video.removeEventListener('playing', onReady);
+    };
+
+    video.addEventListener('loadedmetadata', onReady);
+    video.addEventListener('playing', onReady);
   });
-  downloadText(
-    summary,
-    `akaza-pose-summary-${fileStamp()}.json`,
-    'application/json;charset=utf-8',
-  );
-  dashboard.showToast('Session summary exported.');
 }
 
-function readOverlayOptions(): OverlayOptions {
-  const { toggles } = dashboard.controls;
+function startLoop(): void {
+  if (running) return;
+  running = true;
+
+  const tick = (now: number) => {
+    if (!running) return;
+
+    const hasFrame =
+      video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0;
+    const inferenceDue = now - lastInferenceAt >= INFERENCE_INTERVAL_MS;
+
+    if (hasFrame && video.currentTime !== lastVideoTime && inferenceDue) {
+      const sourceTime = video.currentTime;
+      const timestamp = Math.max(performance.now(), lastTimestamp + 1);
+      lastTimestamp = timestamp;
+      lastInferenceAt = now;
+      lastVideoTime = sourceTime;
+
+      try {
+        const result = landmarker?.detectForVideo(video, timestamp);
+        landmarks = result?.landmarks[0] ?? null;
+      } catch (error) {
+        console.error(error);
+        running = false;
+        setStatus('Tracking error', 'error');
+        showError('Pose tracking stopped. Reload the page and try again.');
+        return;
+      }
+    }
+
+    draw();
+    window.requestAnimationFrame(tick);
+  };
+
+  window.requestAnimationFrame(tick);
+}
+
+function draw(): void {
+  context.fillStyle = '#04080d';
+  context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+  const hasVideo =
+    video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0;
+  if (!hasVideo) {
+    drawMessage('Waiting for camera…');
+    return;
+  }
+
+  const view = getViewTransform();
+  drawVideo(view);
+
+  if (!landmarks) {
+    drawMessage('No pose detected');
+    return;
+  }
+
+  const points = landmarks.map((landmark) => mapPoint(landmark, view));
+  drawSkeleton(landmarks, points);
+}
+
+function getViewTransform() {
+  const videoWidth = video.videoWidth;
+  const videoHeight = video.videoHeight;
+  const scale = Math.max(CANVAS_WIDTH / videoWidth, CANVAS_HEIGHT / videoHeight);
+  const width = videoWidth * scale;
+  const height = videoHeight * scale;
+
   return {
-    showSkeleton: toggles.skeleton.checked,
-    showAngles: toggles.angles.checked,
-    showLabels: toggles.labels.checked,
-    showRegions: toggles.regions.checked,
+    dx: (CANVAS_WIDTH - width) / 2,
+    dy: (CANVAS_HEIGHT - height) / 2,
+    width,
+    height,
   };
 }
 
-function bindEvents(): void {
-  const { controls } = dashboard;
+function drawVideo(view: ReturnType<typeof getViewTransform>): void {
+  context.save();
+  context.translate(CANVAS_WIDTH, 0);
+  context.scale(-1, 1);
+  context.drawImage(video, view.dx, view.dy, view.width, view.height);
+  context.restore();
 
-  controls.camera.addEventListener('click', () => void startCamera());
-  controls.startCamera.addEventListener('click', () => void startCamera());
-  controls.video.addEventListener('click', () => controls.videoInput.click());
-  controls.startVideo.addEventListener('click', () => controls.videoInput.click());
-  controls.videoInput.addEventListener('change', () => {
-    const file = controls.videoInput.files?.[0];
-    controls.videoInput.value = '';
-    if (file) void startTestVideo(file);
-  });
-
-  controls.mirror.addEventListener('click', () => {
-    state.mirror = !state.mirror;
-    dashboard.setMirror(state.mirror);
-  });
-
-  controls.exportCsv.addEventListener('click', exportCsv);
-  controls.exportJson.addEventListener('click', exportSummary);
-  controls.resetSession.addEventListener('click', resetSession);
-
-  for (const toggle of Object.values(controls.toggles)) {
-    toggle.addEventListener('change', () => overlay.setOptions(readOverlayOptions()));
-  }
-
-  window.addEventListener('beforeunload', () => {
-    haltLoop();
-    source.stop();
-    engine.close();
-  });
+  const shade = context.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+  shade.addColorStop(0, 'rgba(0, 0, 0, 0.05)');
+  shade.addColorStop(1, 'rgba(0, 6, 12, 0.3)');
+  context.fillStyle = shade;
+  context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 }
 
-async function bootstrap(): Promise<void> {
-  bindEvents();
-  overlay.setOptions(readOverlayOptions());
-  dashboard.setModelState('loading', 'LOADING MODEL');
-
-  try {
-    const info = await engine.init();
-    state.modelInfo = info;
-    dashboard.setModelState('ready', `${info.delegate} READY`);
-    dashboard.setBackend(info.delegate);
-    dashboard.setModelReady(true);
-    dashboard.showToast('Pose model ready. Enable the camera or load a test clip.', 3200);
-  } catch (error) {
-    console.error('Could not initialize the pose model.', error);
-    const detail = error instanceof Error ? error.message : String(error);
-    dashboard.setModelState('error', 'MODEL ERROR');
-    dashboard.setModelReady(false);
-    dashboard.setError(
-      `Could not load the MediaPipe model. Check that public/models and public/wasm exist. ${detail}`,
-    );
-  }
+function mapPoint(
+  landmark: NormalizedLandmark,
+  view: ReturnType<typeof getViewTransform>,
+): { x: number; y: number } {
+  return {
+    x: CANVAS_WIDTH - (view.dx + landmark.x * view.width),
+    y: view.dy + landmark.y * view.height,
+  };
 }
 
-void bootstrap();
+function drawSkeleton(
+  source: NormalizedLandmark[],
+  points: Array<{ x: number; y: number }>,
+): void {
+  context.save();
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  context.strokeStyle = '#69e7f6';
+  context.shadowColor = '#69e7f6';
+  context.shadowBlur = 12;
+
+  for (const [start, end] of BODY_CONNECTIONS) {
+    const a = source[start];
+    const b = source[end];
+    if (!a || !b || a.visibility < 0.3 || b.visibility < 0.3) continue;
+
+    context.globalAlpha = Math.min(a.visibility, b.visibility);
+    context.lineWidth = 4;
+    context.beginPath();
+    context.moveTo(points[start].x, points[start].y);
+    context.lineTo(points[end].x, points[end].y);
+    context.stroke();
+  }
+
+  context.shadowBlur = 0;
+  for (let index = 0; index < source.length; index += 1) {
+    const landmark = source[index];
+    if (!landmark || landmark.visibility < 0.3) continue;
+
+    context.globalAlpha = landmark.visibility;
+    context.fillStyle = '#f2fbff';
+    context.beginPath();
+    context.arc(points[index].x, points[index].y, 5, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  context.restore();
+}
+
+function drawMessage(message: string): void {
+  context.save();
+  context.fillStyle = 'rgba(242, 251, 255, 0.65)';
+  context.font = '500 18px ui-monospace, SFMono-Regular, Menlo, monospace';
+  context.textAlign = 'center';
+  context.fillText(message, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
+  context.restore();
+}
+
+function describeCameraError(error: unknown): string {
+  if (error instanceof DOMException && error.name === 'NotAllowedError') {
+    return 'Camera access was denied. Allow it in your browser settings and try again.';
+  }
+  if (error instanceof DOMException && error.name === 'NotFoundError') {
+    return 'No camera was found.';
+  }
+  if (error instanceof Error) return error.message;
+  return 'The camera could not be started.';
+}
+
+startButton.addEventListener('click', () => void startCamera());
+
+window.addEventListener('beforeunload', () => {
+  running = false;
+  stream?.getTracks().forEach((track) => track.stop());
+  landmarker?.close();
+});
+
+void loadModel();

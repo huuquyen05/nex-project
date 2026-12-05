@@ -3,12 +3,11 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Browser-based pose tracking lab for the Akaza Final Form pose",
+  "description": "Minimal browser-only webcam pose tracker",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run",
     "setup:assets": "node scripts/setup-assets.mjs"
   },
   "dependencies": {
