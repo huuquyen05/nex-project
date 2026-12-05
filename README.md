@@ -73,6 +73,22 @@ Outputs:
 
 Both are generated artifacts and are ignored by git.
 
+## Tracking-model comparison
+
+The same clip and feature extractor are run through three MediaPipe Pose Landmarker variants: **Lite**, **Full**, and **Heavy**.
+
+```bash
+uv run python research/compare_models.py
+```
+
+Outputs:
+
+- `research/model_comparison.mp4` — three-column skeleton + feature comparison
+- `research/model_comparison_keyframe.jpg` — still at 5.22s
+- `research/model_comparison.json` — aggregate rates, inference times, and landmark disagreement
+
+The model timings are native Python CPU timings, not browser WebAssembly timings. Heavy is used as a visual reference for disagreement, not as ground truth.
+
 ## Tests
 
 ```bash

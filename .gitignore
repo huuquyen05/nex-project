@@ -25,3 +25,7 @@ research/video_features.csv
 research/annotated_target.jpg
 research/feature_validation.mp4
 research/feature_validation_keyframe.jpg
+# Research model variants (large binaries)
+research/models/
+research/model_comparison.mp4
+research/model_comparison_keyframe.jpg

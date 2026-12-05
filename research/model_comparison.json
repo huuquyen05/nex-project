@@ -1,0 +1,49 @@
+{
+  "clip": {
+    "start_s": 2.5,
+    "end_s": 7.2,
+    "target_window_s": [
+      4.4,
+      6.4
+    ],
+    "source": "/Users/huuquyen05/Documents/work/nex-project/97bd9605992369326a8d9adf1513092d.mov"
+  },
+  "models": {
+    "lite": {
+      "frames": 113,
+      "pose_rate": 1.0,
+      "full_body_rate": 1.0,
+      "match_rate": 0.5841,
+      "target_full_body_rate": 1.0,
+      "target_match_rate": 1.0,
+      "average_inference_ms": 7.46,
+      "p95_inference_ms": 7.99,
+      "mean_landmark_difference_vs_heavy_torso": 0.0601,
+      "target_landmark_difference_vs_heavy_torso": 0.07
+    },
+    "full": {
+      "frames": 113,
+      "pose_rate": 1.0,
+      "full_body_rate": 1.0,
+      "match_rate": 0.5929,
+      "target_full_body_rate": 1.0,
+      "target_match_rate": 1.0,
+      "average_inference_ms": 8.68,
+      "p95_inference_ms": 9.28,
+      "mean_landmark_difference_vs_heavy_torso": 0.0459,
+      "target_landmark_difference_vs_heavy_torso": 0.0424
+    },
+    "heavy": {
+      "frames": 113,
+      "pose_rate": 1.0,
+      "full_body_rate": 1.0,
+      "match_rate": 0.5841,
+      "target_full_body_rate": 1.0,
+      "target_match_rate": 1.0,
+      "average_inference_ms": 19.52,
+      "p95_inference_ms": 20.07,
+      "mean_landmark_difference_vs_heavy_torso": 0.0,
+      "target_landmark_difference_vs_heavy_torso": 0.0
+    }
+  }
+}
