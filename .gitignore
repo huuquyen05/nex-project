@@ -18,3 +18,8 @@ web/public/models/*.task
 !web/public/models/.gitkeep
 
 *.log
+
+# Offline feature-test artifacts
+.mpl-cache/
+research/video_features.csv
+research/annotated_target.jpg
