@@ -58,6 +58,21 @@ Target windows in `features.ts` are wider than the single-clip measurements to a
 
 The raw landmark fixture in `web/tests/fixtures/target_landmarks.json` is a real frame extracted by the Python pipeline. The TypeScript extractor is tested against the Python values on that fixture.
 
+## Annotated video
+
+Build an annotated MP4 and keyframe showing the skeleton, all 14 feature values, target windows, pass/fail markers, and the stable target section:
+
+```bash
+uv run python research/visualize_features.py
+```
+
+Outputs:
+
+- `research/feature_validation.mp4` — 1920×1080, 24fps, 2.5–7.2s section
+- `research/feature_validation_keyframe.jpg` — still at 5.22s
+
+Both are generated artifacts and are ignored by git.
+
 ## Tests
 
 ```bash

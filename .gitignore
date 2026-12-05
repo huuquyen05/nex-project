@@ -23,3 +23,5 @@ web/public/models/*.task
 .mpl-cache/
 research/video_features.csv
 research/annotated_target.jpg
+research/feature_validation.mp4
+research/feature_validation_keyframe.jpg
