@@ -335,20 +335,21 @@ export class EffectController {
     ctx.fill();
     ctx.restore();
 
-    this.drawSigil(anchor.center, radius, 0.2 + elapsed * 0.26, 0.78 * strength);
-    this.drawSigil(anchor.center, radius * 0.7, -0.4 - elapsed * 0.44, 0.46 * strength);
+    this.drawSigil(anchor.center, radius, 0.2 + elapsed * 0.26, 0.92 * strength);
+    this.drawSigil(anchor.center, radius * 0.7, -0.4 - elapsed * 0.44, 0.64 * strength);
 
     ctx.save();
     ctx.translate(anchor.center.x, anchor.center.y);
     ctx.scale(1, 0.3);
-    ctx.globalAlpha = strength * 0.75;
-    ctx.strokeStyle = 'rgba(89, 130, 242, 0.95)';
-    ctx.lineWidth = 1.3;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = strength * 0.9;
+    ctx.strokeStyle = 'rgba(30, 52, 150, 0.95)';
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
     ctx.arc(0, 0, radius, 0, TAU);
     ctx.stroke();
-    ctx.globalAlpha = strength * 0.28;
-    ctx.lineWidth = 0.8;
+    ctx.globalAlpha = strength * 0.42;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.arc(0, 0, radius * 1.13, elapsed * 0.4, elapsed * 0.4 + Math.PI * 1.25);
     ctx.stroke();
@@ -366,7 +367,7 @@ export class EffectController {
     const ctx = this.ctx;
     const scale = radius / 512;
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = alpha;
     ctx.translate(center.x, center.y);
     ctx.scale(scale, scale * 0.3);

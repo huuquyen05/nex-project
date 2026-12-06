@@ -9,19 +9,19 @@ export function createSigil(): HTMLCanvasElement {
   if (!ctx) throw new Error('Could not create the sigil canvas.');
 
   ctx.translate(CENTER, CENTER);
-  ctx.strokeStyle = 'rgba(61, 98, 226, 0.95)';
-  ctx.fillStyle = 'rgba(61, 98, 226, 0.72)';
-  ctx.shadowColor = 'rgba(32, 56, 160, 0.7)';
-  ctx.shadowBlur = 8;
+  ctx.strokeStyle = 'rgba(20, 38, 112, 0.98)';
+  ctx.fillStyle = 'rgba(20, 38, 112, 0.9)';
+  ctx.shadowColor = 'rgba(32, 58, 160, 0.85)';
+  ctx.shadowBlur = 12;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
   // Three simple rings.
   for (const [radius, width, alpha] of [
-    [478, 3.4, 0.92],
-    [390, 1.8, 0.64],
-    [258, 1.4, 0.5],
-    [148, 1.2, 0.42],
+    [478, 6.5, 0.95],
+    [390, 3.4, 0.8],
+    [258, 2.6, 0.68],
+    [148, 2.2, 0.58],
   ] as const) {
     ctx.globalAlpha = alpha;
     ctx.lineWidth = width;
@@ -31,7 +31,7 @@ export function createSigil(): HTMLCanvasElement {
   }
 
   // Sparse outer ticks.
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 1.8;
   for (let index = 0; index < 24; index += 1) {
     const angle = (index / 24) * Math.PI * 2;
     const inner = index % 2 === 0 ? 430 : 446;
@@ -43,9 +43,9 @@ export function createSigil(): HTMLCanvasElement {
   }
 
   // A single hexagon and twelve radial spokes.
-  drawPolygon(ctx, 6, 322, -Math.PI / 2, 0.38);
-  ctx.globalAlpha = 0.38;
-  ctx.lineWidth = 0.9;
+  drawPolygon(ctx, 6, 322, -Math.PI / 2, 0.62);
+  ctx.globalAlpha = 0.62;
+  ctx.lineWidth = 1.8;
   for (let index = 0; index < 12; index += 1) {
     const angle = (index / 12) * Math.PI * 2;
     ctx.beginPath();
@@ -55,8 +55,8 @@ export function createSigil(): HTMLCanvasElement {
   }
 
   // Quiet center seal.
-  ctx.globalAlpha = 0.52;
-  ctx.lineWidth = 1.3;
+  ctx.globalAlpha = 0.78;
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
   ctx.arc(0, 0, 36, 0, Math.PI * 2);
   ctx.stroke();
@@ -79,7 +79,7 @@ function drawPolygon(
 ): void {
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 2;
   ctx.beginPath();
   for (let index = 0; index < sides; index += 1) {
     const angle = rotation + (index / sides) * Math.PI * 2;
