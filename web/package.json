@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Minimal browser-only webcam pose tracker",
+  "description": "Browser-only pose tracker with engineered features and an afterglow effect",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

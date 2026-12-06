@@ -1,4 +1,5 @@
 {
+  "model": "pose_landmarker_full.task",
   "target_window_s": [
     4.4,
     6.4
@@ -6,74 +7,74 @@
   "target_frames": 20,
   "feature_summary": {
     "torso_lean_deg": {
-      "min": 0.581,
-      "median": 1.511,
-      "max": 2.49
+      "min": 0.276,
+      "median": 1.041,
+      "max": 3.449
     },
     "shoulder_tilt_deg": {
-      "min": 2.838,
-      "median": 4.104,
-      "max": 5.073
+      "min": 5.053,
+      "median": 6.393,
+      "max": 8.578
     },
     "frontality": {
-      "min": 0.73,
-      "median": 0.75,
-      "max": 0.777
+      "min": 0.767,
+      "median": 0.782,
+      "max": 0.803
     },
     "hip_depth": {
-      "min": -0.112,
-      "median": -0.06,
-      "max": -0.038
+      "min": -0.141,
+      "median": -0.126,
+      "max": -0.088
     },
     "knee_flex_avg_deg": {
-      "min": 86.007,
-      "median": 87.908,
-      "max": 94.163
+      "min": 89.816,
+      "median": 93.244,
+      "max": 96.72
     },
     "hip_flex_avg_deg": {
-      "min": 86.065,
-      "median": 88.212,
-      "max": 94.908
+      "min": 91.414,
+      "median": 95.232,
+      "max": 99.119
     },
     "stance_width": {
-      "min": 1.61,
-      "median": 1.73,
-      "max": 1.763
+      "min": 1.541,
+      "median": 1.624,
+      "max": 1.669
     },
     "knee_spread": {
-      "min": 1.906,
-      "median": 2.02,
-      "max": 2.041
+      "min": 1.863,
+      "median": 1.954,
+      "max": 1.993
     },
     "knee_asym_deg": {
-      "min": 0.166,
-      "median": 1.738,
-      "max": 6.657
+      "min": 5.638,
+      "median": 7.912,
+      "max": 12.965
     },
     "raised_wrist_lift": {
-      "min": -0.012,
-      "median": 0.035,
-      "max": 0.045
+      "min": -0.043,
+      "median": -0.016,
+      "max": 0.001
     },
     "raised_elbow_angle_deg": {
-      "min": 31.142,
-      "median": 38.86,
-      "max": 51.617
+      "min": 37.999,
+      "median": 73.033,
+      "max": 89.127
     },
     "low_wrist_offset": {
-      "min": -0.624,
-      "median": -0.405,
-      "max": -0.322
+      "min": -0.465,
+      "median": -0.439,
+      "max": -0.394
     },
     "wrist_height_gap": {
-      "min": 0.39,
-      "median": 0.621,
-      "max": 0.72
+      "min": 0.517,
+      "median": 0.541,
+      "max": 0.587
     },
     "raised_wrist_lateral": {
-      "min": 0.681,
-      "median": 0.695,
-      "max": 0.729
+      "min": 0.633,
+      "median": 0.684,
+      "max": 0.706
     }
   },
   "rows": 55

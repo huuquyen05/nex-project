@@ -72,13 +72,13 @@ MODELS = [
     ModelSpec(
         "full",
         "FULL",
-        ROOT / "research" / "models" / "pose_landmarker_full.task",
+        ROOT / "web" / "public" / "models" / "pose_landmarker_full.task",
         (255, 211, 107),
     ),
     ModelSpec(
         "heavy",
         "HEAVY",
-        ROOT / "research" / "models" / "pose_landmarker_heavy.task",
+        ROOT / "web" / "public" / "models" / "pose_landmarker_heavy.task",
         (184, 156, 255),
     ),
 ]
@@ -545,12 +545,17 @@ def main() -> None:
     if process:
         print(f"wrote video: {output_path} ({output_path.stat().st_size / 1024 / 1024:.1f} MB)")
 
+    try:
+        source = str(args.video.resolve().relative_to(ROOT))
+    except ValueError:
+        source = str(args.video.resolve())
+
     summary = {
         "clip": {
             "start_s": args.start,
             "end_s": args.end,
             "target_window_s": [args.target_start, args.target_end],
-            "source": str(args.video),
+            "source": source,
         },
         "models": {},
     }

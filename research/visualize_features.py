@@ -3,7 +3,8 @@
 Run from the repository root:
     uv run python research/visualize_features.py
 
-Outputs a 1920x1080 MP4 plus a keyframe JPEG.
+Outputs a 1920x1080 MP4 plus a keyframe JPEG. Uses the same Pose Landmarker
+Full model as the web app by default; pass --model to override it.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from test_features import CONNECTIONS, measure, visibility
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_VIDEO = ROOT / "97bd9605992369326a8d9adf1513092d.mov"
-DEFAULT_MODEL = ROOT / "web" / "public" / "models" / "pose_landmarker_lite.task"
+DEFAULT_MODEL = ROOT / "web" / "public" / "models" / "pose_landmarker_full.task"
 
 WIDTH, HEIGHT = 1920, 1080
 PANEL = (1330, 70, 1870, 990)

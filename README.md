@@ -1,8 +1,10 @@
 # Pose Tracker
 
-A minimal browser-only webcam app that tracks a full-body pose with MediaPipe and shows the 33-point skeleton plus a live readout of the engineered pose features.
+A browser-only webcam app that tracks a full-body pose with MediaPipe, shows a 33-point skeleton with 14 live engineered features, and triggers the Blue Silver Chaotic Afterglow effect when the target pose is held.
 
 ## Run
+
+You need a webcam and Node.js. Camera access requires `localhost` or HTTPS.
 
 ```bash
 cd web
@@ -11,48 +13,65 @@ npm run setup:assets
 npm run dev
 ```
 
+`setup:assets` copies the MediaPipe WASM files and downloads the **Pose Landmarker Full** model (~9 MB).
+
 Open <http://127.0.0.1:5173> and click **Start camera**.
 
 ## Current behaviour
 
-- Mirrored webcam preview with skeleton overlay.
+- Mirrored webcam preview with a toggleable skeleton overlay.
 - 14 scale-normalised 2D features shown live.
 - Each feature is marked green when it falls inside its target window.
 - `POSE MATCH` is shown when the full body is visible and all 14 features are in range.
-- Target windows are initial values calibrated on the stable part of the reference clip.
-- Pose tracking uses the larger **Pose Landmarker Full** model for better landmark and mask accuracy.
+- Target windows are calibrated on the stable part of the reference clip.
+- Pose tracking uses the **Pose Landmarker Full** model for better landmark and mask accuracy.
 - Automatic **Blue Silver Chaotic Afterglow** effect after a full match is held for 450ms.
 - Manual **Test FX** button in the header for previewing the effect.
 - **Pose on/off** toggle for the skeleton overlay, including the frozen effect frame.
 - The effect runs for 3.6s, followed by a 1.2s cooldown. Pose inference pauses while the effect renders.
+- Processing is local to the browser; camera frames are never uploaded.
 
 ### Effect layers
 
-- Impact flash and screen shake
-- Red cutout afterimages of the actual person from the Pose Landmarker segmentation mask
-- White floor sigil with two rotating rings, drawn once on a blue-washed background
+- Blue wash over the frozen scene
+- White floor sigil with two rotating passes, drawn once before the cutouts
+- Opaque red cutout afterimages of the actual person
 - Expanding floor shockwaves and vertical light streaks
 - Spark and diamond particles
-- Japanese title treatment and colour grade
+- Japanese title treatment, impact flash, and screen shake
+- Optional skeleton overlay for tracking inspection
 
-The effect freezes the trigger frame so the masked person cutout, red afterimages, and magic circle stay pixel-aligned. The full sigil is drawn on the blue-washed background first; the afterimages and human are then composited over it, so they occlude the circle. The mask comes from the existing Pose Landmarker, so no extra segmentation model is loaded.
+The effect freezes the trigger frame so the mask, afterimages, and sigil stay aligned. A background plate has the human removed first; the complete sigil is then drawn on that plate. The red afterimages and natural-color human cutout are composited over it with `source-over`, so they overwrite the circle instead of blending through it. The mask comes from the existing Pose Landmarker Full model, so no extra segmentation model is loaded.
 
 Relevant code:
 
 - [`web/src/features.ts`](web/src/features.ts) — feature definitions, target windows, extraction
 - [`web/src/feature-panel.ts`](web/src/feature-panel.ts) — live readout UI
 - [`web/src/main.ts`](web/src/main.ts) — camera, pose loop, skeleton overlay, trigger
-- [`web/src/effect/`](web/src/effect/) — sigil, afterimages, particles, and effect controller
+- [`web/src/effect/cutout.ts`](web/src/effect/cutout.ts) — mask cutout, red silhouettes, erased background plate
+- [`web/src/effect/effect-controller.ts`](web/src/effect/effect-controller.ts) — effect timeline and compositing
+- [`web/src/effect/sigil.ts`](web/src/effect/sigil.ts) — procedural white sigil texture
 
-## Feature validation on the reference clip
+## Research
 
-The features were measured before being ported to the browser:
+Run these commands from the repository root. Python dependencies are managed by `uv`; run `uv sync` once. The scripts default to the reference clip `97bd9605992369326a8d9adf1513092d.mov` at the repository root and accept `--video <path>` to override it. The clip is not committed. The single-model scripts use the Full model downloaded by `npm run setup:assets`.
+
+### Feature validation on the reference clip
+
+The features were measured with the same **Pose Landmarker Full** model used by the app:
 
 ```bash
 uv run python research/test_features.py
 ```
 
-The script samples the reference clip, writes `research/video_features.csv`, and produces `research/video_features.json`. The stable held-pose section is **4.4–6.4s**.
+The script samples the reference clip at 10fps and writes:
+
+- `research/video_features.csv` — per-sample feature values (ignored by git)
+- `research/video_features.json` — target-window summary
+- `research/target_landmarks.json` — raw landmark fixture for the TypeScript test
+- `research/annotated_target.jpg` — annotated still (ignored by git)
+
+The stable held-pose section is **4.4–6.4s**.
 
 Results against the current windows:
 
@@ -65,19 +84,19 @@ The initial feature assumptions were corrected by this test:
 
 | Initial assumption | Measured target |
 |---|---|
-| Raised elbow 40–145° | **31–52°** (much more bent) |
-| Raised wrist clearly above shoulder | **Wrist near shoulder height**; palm/fingers extend above |
-| Low hand near hip level | **Low wrist above the hip** by 0.32–0.62 torso units |
-| Hips at/below knees | Hips slightly **above** knees in this camera view: hip depth −0.11 to −0.04 |
-| Shoulder tilt measured directly | Negative x-direction flipped the angle; normalized to an **acute 0–90°** value |
+| Raised elbow 40–145° | **38–89°** (much more bent) |
+| Raised wrist clearly above shoulder | **Wrist around shoulder height** (−0.04 to 0.00 TU); palm/fingers extend above |
+| Low hand near hip level | **Low wrist above the hip** by 0.39–0.47 torso units |
+| Hips at/below knees | Hips slightly **above** knees in this camera view: hip depth −0.14 to −0.09 |
+| Shoulder tilt measured directly | Negative x-direction flipped the angle; normalized to an acute **5–9°** value |
 
 Target windows in `features.ts` are wider than the single-clip measurements to allow for body and camera variation.
 
-The raw landmark fixture in `web/tests/fixtures/target_landmarks.json` is a real frame extracted by the Python pipeline. The TypeScript extractor is tested against the Python values on that fixture.
+`research/target_landmarks.json` is copied to `web/tests/fixtures/target_landmarks.json`. It is a real Full-model frame extracted by the Python pipeline; the TypeScript extractor is tested against the Python values on that fixture.
 
-## Annotated video
+### Annotated video
 
-Build an annotated MP4 and keyframe showing the skeleton, all 14 feature values, target windows, pass/fail markers, and the stable target section:
+Build an annotated MP4 and keyframe showing the skeleton, all 14 feature values, target windows, pass/fail markers, and the stable target section. The script uses the app's Full model by default:
 
 ```bash
 uv run python research/visualize_features.py
@@ -90,9 +109,20 @@ Outputs:
 
 Both are generated artifacts and are ignored by git.
 
-## Tracking-model comparison
+### Tracking-model comparison
 
-The same clip and feature extractor are run through three MediaPipe Pose Landmarker variants: **Lite**, **Full**, and **Heavy**.
+The same clip and feature extractor are run through three MediaPipe Pose Landmarker variants: **Lite**, **Full**, and **Heavy**. This is the only research script that intentionally runs all three; the app uses Full.
+
+Full is installed by `npm run setup:assets`. For the comparison, also fetch the Lite and Heavy task files into `web/public/models/`:
+
+```bash
+curl -L -o web/public/models/pose_landmarker_lite.task \
+  https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task
+curl -L -o web/public/models/pose_landmarker_heavy.task \
+  https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task
+```
+
+Then run:
 
 ```bash
 uv run python research/compare_models.py
@@ -104,11 +134,11 @@ Outputs:
 - `research/model_comparison_keyframe.jpg` — still at 5.22s
 - `research/model_comparison.json` — aggregate rates, inference times, and landmark disagreement
 
-The model timings are native Python CPU timings, not browser WebAssembly timings. Heavy is used as a visual reference for disagreement, not as ground truth.
+The MP4 and keyframe are generated artifacts and are ignored by git. The model timings are native Python CPU timings, not browser WebAssembly timings. Heavy is used as a visual reference for disagreement, not as ground truth.
 
-## Segmentation study
+### Segmentation study
 
-Compare three human-mask approaches on every source frame:
+Compare three human-mask approaches on every source frame. The Pose baseline uses the same **Full** model as the app:
 
 ```bash
 uv run python research/segmentation_compare.py
@@ -124,11 +154,11 @@ The run produces:
 
 Models compared:
 
-1. Pose Landmarker optional segmentation mask
+1. Pose Landmarker Full optional segmentation mask
 2. MediaPipe Image Segmenter with the selfie model
 3. Robust Video Matting MobileNetV3 via ONNX Runtime
 
-All timings are native Python CPU timings and exclude video decoding/compositing. See the summary JSON for mask resolution details and caveats.
+All timings are native Python CPU timings and exclude video decoding/compositing. See the summary JSON for mask resolution details and caveats. The comparison video, keyframe stills, and latency chart are generated artifacts and ignored by git.
 
 ## Tests
 
@@ -140,10 +170,12 @@ npm run build
 
 ## Notes and limitations
 
-- MediaPipe runs with the CPU delegate in this draft; GPU acceleration can be added after profiling.
-- The heuristic is a simple all-features-in-range check. It does not have temporal smoothing, hysteresis, or a hold timer yet.
+- MediaPipe runs with the CPU delegate. Browser-side inference and effect FPS have not been benchmarked across devices.
+- The heuristic requires all 14 features to be in range for 450ms. It has no temporal smoothing or hysteresis beyond that hold.
 - The target windows come from one person and one camera setup. They need data from more sessions before this is a reliable pose detector.
 - 2D angles are perspective-sensitive. A near-frontal, full-body camera view is required.
 - One person is tracked at a time.
+- The effect freezes the camera frame for its 3.6s duration. Cutout quality follows the segmentation mask, so soft edges can leave a small plate fringe.
+- No audio is implemented.
 
-Everything runs in the browser. No camera frames are uploaded.
+The web app runs entirely in the browser. No camera frames are uploaded.

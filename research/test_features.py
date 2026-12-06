@@ -1,7 +1,8 @@
 """Measure the Stage 1 geometric features on the reference clip.
 
-The browser app uses the same definitions, so this script is the ground-truth
-probe for tuning target ranges before porting the extractor to TypeScript.
+The browser app uses the same definitions and Pose Landmarker Full model, so
+this script is the ground-truth probe for the target ranges. Pass --model to
+compare against a different pose model.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from mediapipe.tasks.python import vision
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_VIDEO = ROOT / "97bd9605992369326a8d9adf1513092d.mov"
-DEFAULT_MODEL = ROOT / "web" / "public" / "models" / "pose_landmarker_lite.task"
+DEFAULT_MODEL = ROOT / "web" / "public" / "models" / "pose_landmarker_full.task"
 
 CRITICAL = (11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28)
 MIN_VISIBILITY = 0.35
@@ -313,6 +314,7 @@ def main() -> None:
             }
 
     report = {
+        "model": args.model.name,
         "target_window_s": [args.target_start, args.target_end],
         "target_frames": len(target_rows),
         "feature_summary": summary,

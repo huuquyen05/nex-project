@@ -2,7 +2,7 @@
 
 Methods
 -------
-1. MediaPipe Pose Landmarker optional segmentation mask.
+1. MediaPipe Pose Landmarker Full optional segmentation mask (same model as the app).
 2. MediaPipe Image Segmenter with the selfie (foreground/background) model.
 3. Robust Video Matting (MobileNetV3) via ONNX Runtime.
 
@@ -41,13 +41,13 @@ from mediapipe.tasks.python import vision
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_VIDEO = ROOT / "97bd9605992369326a8d9adf1513092d.mov"
-POSE_MODEL = ROOT / "web" / "public" / "models" / "pose_landmarker_lite.task"
+POSE_MODEL = ROOT / "web" / "public" / "models" / "pose_landmarker_full.task"
 SEGMENTATION_DIR = ROOT / "research" / "models" / "segmentation"
 SELFIE_MODEL = SEGMENTATION_DIR / "selfie_segmenter.tflite"
 RVM_MODEL = SEGMENTATION_DIR / "rvm_mobilenetv3_fp32.onnx"
 
 MODEL_URLS = {
-    POSE_MODEL: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+    POSE_MODEL: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",
     SELFIE_MODEL: "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite",
     RVM_MODEL: "https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_mobilenetv3_fp32.onnx",
 }
@@ -56,7 +56,7 @@ CANVAS_W, CANVAS_H = 1920, 1080
 PANEL_W, PANEL_H = 960, 540
 
 METHODS = [
-    ("pose", "POSE LANDMARKER MASK", (105, 231, 246)),
+    ("pose", "POSE LANDMARKER MASK · FULL", (105, 231, 246)),
     ("segmenter", "IMAGE SEGMENTER · SELFIE", (255, 211, 107)),
     ("rvm", "RVM · MOBILENETV3", (185, 156, 255)),
 ]
@@ -523,7 +523,7 @@ def main() -> None:
 
     csv_path = args.out_dir / "segmentation_latencies.csv"
     with csv_path.open("w", newline="") as handle:
-        writer = csv.writer(handle)
+        writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(
             [
                 "frame", "time_s", "pose_ms", "segmenter_ms", "rvm_ms",
@@ -593,7 +593,7 @@ def main() -> None:
         ],
         "method_details": {
             "pose": {
-                "model": "pose_landmarker_lite.task",
+                "model": POSE_MODEL.name,
                 "input": f"{source_width}x{source_height}",
                 "mode": "VIDEO",
                 "backend": "CPU",

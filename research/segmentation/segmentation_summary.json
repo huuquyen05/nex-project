@@ -4,44 +4,9 @@
   "source_height": 1146,
   "source_fps": 49.077,
   "frames": 492,
-  "model_load_s": 0.11,
-  "wall_time_s": 48.01,
+  "model_load_s": 0.2,
+  "wall_time_s": 68.43,
   "mask_latency_definition": "inference + mask export; RVM includes upscaling to source resolution; excludes video decode and visualization",
-  "methods": {
-    "pose": {
-      "label": "POSE LANDMARKER MASK",
-      "frames": 492,
-      "mean_ms": 6.877,
-      "median_ms": 6.337,
-      "p95_ms": 12.317,
-      "p99_ms": 13.892,
-      "max_ms": 17.223,
-      "mean_coverage": 0.07597,
-      "mean_iou_vs_rvm": 0.6707
-    },
-    "segmenter": {
-      "label": "IMAGE SEGMENTER \u00b7 SELFIE",
-      "frames": 492,
-      "mean_ms": 2.905,
-      "median_ms": 2.777,
-      "p95_ms": 3.643,
-      "p99_ms": 4.09,
-      "max_ms": 5.235,
-      "mean_coverage": 0.1907,
-      "mean_iou_vs_rvm": 0.7156
-    },
-    "rvm": {
-      "label": "RVM \u00b7 MOBILENETV3",
-      "frames": 492,
-      "mean_ms": 16.812,
-      "median_ms": 16.729,
-      "p95_ms": 17.965,
-      "p99_ms": 18.724,
-      "max_ms": 21.324,
-      "mean_coverage": 0.2228,
-      "mean_iou_vs_rvm": 1.0
-    }
-  },
   "notes": [
     "IoU is measured against the RVM mask, not against hand-labeled ground truth.",
     "The clip contains a baked-in visual effect, which can confuse the segmentation models.",
@@ -49,7 +14,7 @@
   ],
   "method_details": {
     "pose": {
-      "model": "pose_landmarker_lite.task",
+      "model": "pose_landmarker_full.task",
       "input": "2024x1146",
       "mode": "VIDEO",
       "backend": "CPU"
@@ -65,6 +30,41 @@
       "input": "640x360",
       "downsample_ratio": 0.5,
       "backend": "onnxruntime CPUExecutionProvider"
+    }
+  },
+  "methods": {
+    "pose": {
+      "label": "POSE LANDMARKER MASK \u00b7 FULL",
+      "frames": 492,
+      "mean_ms": 11.576,
+      "median_ms": 10.338,
+      "p95_ms": 20.184,
+      "p99_ms": 22.507,
+      "max_ms": 28.1,
+      "mean_coverage": 0.06762,
+      "mean_iou_vs_rvm": 0.6457
+    },
+    "segmenter": {
+      "label": "IMAGE SEGMENTER \u00b7 SELFIE",
+      "frames": 492,
+      "mean_ms": 3.84,
+      "median_ms": 3.701,
+      "p95_ms": 4.648,
+      "p99_ms": 5.884,
+      "max_ms": 8.798,
+      "mean_coverage": 0.1907,
+      "mean_iou_vs_rvm": 0.7156
+    },
+    "rvm": {
+      "label": "RVM \u00b7 MOBILENETV3",
+      "frames": 492,
+      "mean_ms": 23.176,
+      "median_ms": 22.915,
+      "p95_ms": 24.625,
+      "p99_ms": 33.362,
+      "max_ms": 40.206,
+      "mean_coverage": 0.2228,
+      "mean_iou_vs_rvm": 1.0
     }
   }
 }
