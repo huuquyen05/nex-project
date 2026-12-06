@@ -200,6 +200,7 @@ export class EffectController {
       this.ctx.drawImage(this.snapshot, 0, 0, this.ctx.canvas.width, this.ctx.canvas.height);
     }
     this.drawGrade(elapsed);
+    this.drawBackgroundWash(elapsed);
     this.drawFloorHalf(elapsed, 'back');
     this.drawAfterimages(elapsed);
     this.drawPerson();
@@ -293,6 +294,17 @@ export class EffectController {
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   }
 
+  private drawBackgroundWash(elapsed: number): void {
+    const strength =
+      smoothstep(0.02, 0.18, elapsed) * (1 - smoothstep(3.1, 3.55, elapsed));
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = `rgba(8, 43, 154, ${0.62 * strength})`;
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.restore();
+  }
+
   private drawFloorHalf(elapsed: number, half: 'back' | 'front'): void {
     if (!this.anchor) return;
     const ctx = this.ctx;
@@ -326,8 +338,8 @@ export class EffectController {
     ctx.translate(anchor.center.x, anchor.center.y);
     ctx.scale(1, 0.3);
     const floorGlow = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 1.35);
-    floorGlow.addColorStop(0, `rgba(48, 80, 188, ${0.1 * strength})`);
-    floorGlow.addColorStop(0.56, `rgba(48, 80, 188, ${0.035 * strength})`);
+    floorGlow.addColorStop(0, `rgba(210, 232, 255, ${0.1 * strength})`);
+    floorGlow.addColorStop(0.56, `rgba(210, 232, 255, ${0.035 * strength})`);
     floorGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = floorGlow;
     ctx.beginPath();
@@ -343,7 +355,7 @@ export class EffectController {
     ctx.scale(1, 0.3);
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = strength * 0.9;
-    ctx.strokeStyle = 'rgba(30, 52, 150, 0.95)';
+    ctx.strokeStyle = 'rgba(245, 250, 255, 0.95)';
     ctx.lineWidth = 2.6;
     ctx.beginPath();
     ctx.arc(0, 0, radius, 0, TAU);

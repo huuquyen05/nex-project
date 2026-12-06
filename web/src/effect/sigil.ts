@@ -9,10 +9,10 @@ export function createSigil(): HTMLCanvasElement {
   if (!ctx) throw new Error('Could not create the sigil canvas.');
 
   ctx.translate(CENTER, CENTER);
-  ctx.strokeStyle = 'rgba(20, 38, 112, 0.98)';
-  ctx.fillStyle = 'rgba(20, 38, 112, 0.9)';
-  ctx.shadowColor = 'rgba(32, 58, 160, 0.85)';
-  ctx.shadowBlur = 12;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.98)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+  ctx.shadowColor = 'rgba(190, 220, 255, 0.9)';
+  ctx.shadowBlur = 14;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
