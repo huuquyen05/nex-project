@@ -3,6 +3,7 @@ import {
   PoseLandmarker,
   type NormalizedLandmark,
 } from '@mediapipe/tasks-vision';
+import { EffectController } from './effect/effect-controller';
 import { extractFeatures, type FeatureResult } from './features';
 import { FeaturePanel } from './feature-panel';
 import './style.css';
@@ -10,6 +11,7 @@ import './style.css';
 const CANVAS_WIDTH = 1280;
 const CANVAS_HEIGHT = 720;
 const INFERENCE_INTERVAL_MS = 1000 / 30;
+const MATCH_HOLD_MS = 450;
 
 const BODY_CONNECTIONS = [
   [11, 12],
@@ -44,6 +46,8 @@ const status = requireElement<HTMLSpanElement>('status');
 const startPanel = requireElement<HTMLDivElement>('start-panel');
 const startButton = requireElement<HTMLButtonElement>('start-button');
 const errorMessage = requireElement<HTMLParagraphElement>('error');
+const stage = requireElement<HTMLElement>('stage');
+const effectButton = requireElement<HTMLButtonElement>('effect-button');
 const featurePanel = new FeaturePanel();
 
 const context = getCanvasContext();
@@ -63,6 +67,24 @@ let lastTimestamp = 0;
 let landmarks: NormalizedLandmark[] | null = null;
 let features: FeatureResult | null = null;
 let lastFeaturePanelUpdate = 0;
+let matchStartedAt = 0;
+
+const effect = new EffectController(context, {
+  onStart: startEffectUi,
+  onEnd: endEffectUi,
+});
+
+function startEffectUi(): void {
+  stage.classList.remove('effect-active');
+  void stage.offsetWidth;
+  stage.classList.add('effect-active');
+  setStatus('Casting');
+}
+
+function endEffectUi(): void {
+  stage.classList.remove('effect-active');
+  if (running) setStatus('Tracking');
+}
 
 function setStatus(text: string, kind: '' | 'ready' | 'error' = ''): void {
   status.textContent = text;
@@ -124,6 +146,7 @@ async function startCamera(): Promise<void> {
     startPanel.classList.add('hidden');
     setStatus('Tracking');
     features = null;
+    matchStartedAt = 0;
     featurePanel.update(null);
     startLoop();
   } catch (error) {
@@ -131,6 +154,7 @@ async function startCamera(): Promise<void> {
     stream?.getTracks().forEach((track) => track.stop());
     stream = null;
     video.srcObject = null;
+    effectButton.disabled = true;
     startButton.disabled = false;
     startButton.textContent = 'Try again';
     setStatus('Camera error', 'error');
@@ -177,7 +201,7 @@ function startLoop(): void {
       video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0;
     const inferenceDue = now - lastInferenceAt >= INFERENCE_INTERVAL_MS;
 
-    if (hasFrame && video.currentTime !== lastVideoTime && inferenceDue) {
+    if (hasFrame && !effect.isActive && video.currentTime !== lastVideoTime && inferenceDue) {
       const sourceTime = video.currentTime;
       const timestamp = Math.max(performance.now(), lastTimestamp + 1);
       lastTimestamp = timestamp;
@@ -190,6 +214,15 @@ function startLoop(): void {
         features = landmarks
           ? extractFeatures(landmarks, video.videoWidth, video.videoHeight)
           : null;
+
+        if (features?.matched) {
+          if (matchStartedAt === 0) matchStartedAt = now;
+          if (now - matchStartedAt >= MATCH_HOLD_MS) {
+            fireEffect(now);
+          }
+        } else {
+          matchStartedAt = 0;
+        }
       } catch (error) {
         console.error(error);
         running = false;
@@ -199,10 +232,11 @@ function startLoop(): void {
       }
     }
 
-    draw();
+    draw(now);
 
     if (now - lastFeaturePanelUpdate >= 100) {
       featurePanel.update(features);
+      updateEffectButton(now);
       lastFeaturePanelUpdate = now;
     }
 
@@ -212,7 +246,7 @@ function startLoop(): void {
   window.requestAnimationFrame(tick);
 }
 
-function draw(): void {
+function draw(now: number): void {
   context.fillStyle = '#04080d';
   context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
@@ -226,6 +260,11 @@ function draw(): void {
   const view = getViewTransform();
   drawVideo(view);
 
+  if (effect.isActive) {
+    effect.render(now);
+    return;
+  }
+
   if (!landmarks) {
     drawMessage('No pose detected');
     return;
@@ -233,6 +272,37 @@ function draw(): void {
 
   const points = landmarks.map((landmark) => mapPoint(landmark, view));
   drawSkeleton(landmarks, points);
+}
+
+function fireEffect(now = performance.now()): boolean {
+  if (!running || !landmarks || !features?.fullBody || !effect.canTrigger(now)) {
+    return false;
+  }
+
+  const view = getViewTransform();
+  const points = landmarks.map((landmark) => mapPoint(landmark, view));
+  const started = effect.trigger({
+    points,
+    raisedSide: features.raisedSide,
+    now,
+  });
+
+  if (started) matchStartedAt = 0;
+  updateEffectButton(now);
+  return started;
+}
+
+function updateEffectButton(now: number): void {
+  const cooldown = effect.cooldownRemaining(now);
+  const available =
+    running && Boolean(landmarks) && Boolean(features?.fullBody) && effect.canTrigger(now);
+
+  effectButton.disabled = !available;
+  effectButton.textContent = effect.isActive
+    ? 'Casting'
+    : cooldown > 0
+      ? 'Cooldown'
+      : 'Test FX';
 }
 
 function getViewTransform() {
@@ -334,6 +404,9 @@ function describeCameraError(error: unknown): string {
 }
 
 startButton.addEventListener('click', () => void startCamera());
+effectButton.addEventListener('click', () => {
+  fireEffect();
+});
 
 window.addEventListener('beforeunload', () => {
   running = false;

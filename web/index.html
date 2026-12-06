@@ -13,10 +13,15 @@
           <h1>Pose Tracker</h1>
           <p>MediaPipe · 33 landmarks · local</p>
         </div>
-        <span id="status" class="status">Loading model…</span>
+        <div class="header-actions">
+          <span id="status" class="status" role="status" aria-live="polite">Loading model…</span>
+          <button id="effect-button" class="effect-button" type="button" disabled title="Trigger the effect manually">
+            Test FX
+          </button>
+        </div>
       </header>
 
-      <section class="stage">
+      <section id="stage" class="stage">
         <video id="video" playsinline muted aria-hidden="true"></video>
         <canvas id="canvas" width="1280" height="720"></canvas>
 
@@ -25,6 +30,14 @@
           <p>Stand back so your full body is in frame.</p>
           <button id="start-button" type="button" disabled>Start camera</button>
           <p id="error" class="error" hidden></p>
+        </div>
+
+        <div id="fx-grade" class="fx-grade" aria-hidden="true"></div>
+        <div id="fx-flash" class="fx-flash" aria-hidden="true"></div>
+        <div id="fx-title" class="fx-title" aria-hidden="true">
+          <span class="fx-kicker">DESTRUCTIVE DEATH · FINAL FORM</span>
+          <span class="fx-kanji" data-text="青銀乱残光">青銀乱残光</span>
+          <span class="fx-en">BLUE SILVER CHAOTIC AFTERGLOW</span>
         </div>
       </section>
 
@@ -38,8 +51,8 @@
         </header>
         <div id="feature-list" class="feature-list"></div>
         <p class="feature-note">
-          TU = torso unit. Target windows are calibrated from the stable section of the
-          reference clip.
+          Hold a full match for 0.45s to trigger the effect. TU = torso unit.
+          Target windows are calibrated from the stable section of the reference clip.
         </p>
       </section>
 

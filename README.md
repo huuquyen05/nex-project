@@ -20,12 +20,27 @@ Open <http://127.0.0.1:5173> and click **Start camera**.
 - Each feature is marked green when it falls inside its target window.
 - `POSE MATCH` is shown when the full body is visible and all 14 features are in range.
 - Target windows are initial values calibrated on the stable part of the reference clip.
+- Automatic **Blue Silver Chaotic Afterglow** effect after a full match is held for 450ms.
+- Manual **Test FX** button in the header for previewing the effect.
+- The effect runs for 3.6s, followed by a 1.2s cooldown. Pose inference pauses while the effect renders.
+
+### Effect layers
+
+- Impact flash and screen shake
+- Red silhouette afterimages built from the current pose
+- Cyan floor sigil with two rotating rings
+- Expanding floor shockwaves and vertical light streaks
+- Spark and diamond particles
+- Japanese title treatment and colour grade
+
+The afterimages are procedural silhouettes derived from the landmarks, not a second segmentation model. This keeps the effect self-contained and inexpensive; a segmentation-mask version can replace it later for a more photographic silhouette.
 
 Relevant code:
 
 - [`web/src/features.ts`](web/src/features.ts) — feature definitions, target windows, extraction
 - [`web/src/feature-panel.ts`](web/src/feature-panel.ts) — live readout UI
-- [`web/src/main.ts`](web/src/main.ts) — camera, pose loop, skeleton overlay
+- [`web/src/main.ts`](web/src/main.ts) — camera, pose loop, skeleton overlay, trigger
+- [`web/src/effect/`](web/src/effect/) — sigil, afterimages, particles, and effect controller
 
 ## Feature validation on the reference clip
 
