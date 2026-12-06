@@ -1,6 +1,7 @@
 import {
   FilesetResolver,
   PoseLandmarker,
+  type MPMask,
   type NormalizedLandmark,
 } from '@mediapipe/tasks-vision';
 import { EffectController } from './effect/effect-controller';
@@ -65,6 +66,7 @@ let lastInferenceAt = 0;
 let lastVideoTime = -1;
 let lastTimestamp = 0;
 let landmarks: NormalizedLandmark[] | null = null;
+let latestMask: MPMask | null = null;
 let features: FeatureResult | null = null;
 let lastFeaturePanelUpdate = 0;
 let matchStartedAt = 0;
@@ -106,6 +108,7 @@ async function loadModel(): Promise<void> {
       },
       runningMode: 'VIDEO',
       numPoses: 1,
+      outputSegmentationMasks: true,
     });
 
     setStatus('Model ready', 'ready');
@@ -146,6 +149,7 @@ async function startCamera(): Promise<void> {
     startPanel.classList.add('hidden');
     setStatus('Tracking');
     features = null;
+    latestMask = null;
     matchStartedAt = 0;
     featurePanel.update(null);
     startLoop();
@@ -211,6 +215,7 @@ function startLoop(): void {
       try {
         const result = landmarker?.detectForVideo(video, timestamp);
         landmarks = result?.landmarks[0] ?? null;
+        latestMask = result?.segmentationMasks?.[0] ?? null;
         features = landmarks
           ? extractFeatures(landmarks, video.videoWidth, video.videoHeight)
           : null;
@@ -275,13 +280,23 @@ function draw(now: number): void {
 }
 
 function fireEffect(now = performance.now()): boolean {
-  if (!running || !landmarks || !features?.fullBody || !effect.canTrigger(now)) {
+  if (
+    !running ||
+    !landmarks ||
+    !latestMask ||
+    !features?.fullBody ||
+    !effect.canTrigger(now)
+  ) {
     return false;
   }
 
   const view = getViewTransform();
   const points = landmarks.map((landmark) => mapPoint(landmark, view));
+  const snapshot = captureScene(view);
+  const maskCanvas = alignMask(latestMask, view);
   const started = effect.trigger({
+    snapshot,
+    mask: maskCanvas,
     points,
     raisedSide: features.raisedSide,
     now,
@@ -292,10 +307,60 @@ function fireEffect(now = performance.now()): boolean {
   return started;
 }
 
+function captureScene(view: ReturnType<typeof getViewTransform>): HTMLCanvasElement {
+  const snapshot = document.createElement('canvas');
+  snapshot.width = CANVAS_WIDTH;
+  snapshot.height = CANVAS_HEIGHT;
+  const snapshotContext = snapshot.getContext('2d', { alpha: false });
+  if (!snapshotContext) throw new Error('Could not capture the effect frame.');
+  drawVideoTo(snapshotContext, view);
+  return snapshot;
+}
+
+function alignMask(
+  mask: MPMask,
+  view: ReturnType<typeof getViewTransform>,
+): HTMLCanvasElement {
+  const source = document.createElement('canvas');
+  source.width = mask.width;
+  source.height = mask.height;
+  const sourceContext = source.getContext('2d');
+  if (!sourceContext) throw new Error('Could not create the segmentation mask canvas.');
+
+  const values = mask.getAsFloat32Array();
+  const image = sourceContext.createImageData(mask.width, mask.height);
+  for (let index = 0; index < mask.width * mask.height; index += 1) {
+    const offset = index * 4;
+    const alpha = Math.max(0, Math.min(1, values[index] ?? 0));
+    image.data[offset] = 255;
+    image.data[offset + 1] = 255;
+    image.data[offset + 2] = 255;
+    image.data[offset + 3] = Math.round(alpha * 255);
+  }
+  sourceContext.putImageData(image, 0, 0);
+
+  const aligned = document.createElement('canvas');
+  aligned.width = CANVAS_WIDTH;
+  aligned.height = CANVAS_HEIGHT;
+  const alignedContext = aligned.getContext('2d');
+  if (!alignedContext) throw new Error('Could not align the segmentation mask.');
+
+  alignedContext.save();
+  alignedContext.translate(CANVAS_WIDTH, 0);
+  alignedContext.scale(-1, 1);
+  alignedContext.drawImage(source, view.dx, view.dy, view.width, view.height);
+  alignedContext.restore();
+  return aligned;
+}
+
 function updateEffectButton(now: number): void {
   const cooldown = effect.cooldownRemaining(now);
   const available =
-    running && Boolean(landmarks) && Boolean(features?.fullBody) && effect.canTrigger(now);
+    running &&
+    Boolean(landmarks) &&
+    Boolean(latestMask) &&
+    Boolean(features?.fullBody) &&
+    effect.canTrigger(now);
 
   effectButton.disabled = !available;
   effectButton.textContent = effect.isActive
@@ -321,17 +386,24 @@ function getViewTransform() {
 }
 
 function drawVideo(view: ReturnType<typeof getViewTransform>): void {
-  context.save();
-  context.translate(CANVAS_WIDTH, 0);
-  context.scale(-1, 1);
-  context.drawImage(video, view.dx, view.dy, view.width, view.height);
-  context.restore();
+  drawVideoTo(context, view);
 
   const shade = context.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
   shade.addColorStop(0, 'rgba(0, 0, 0, 0.05)');
   shade.addColorStop(1, 'rgba(0, 6, 12, 0.3)');
   context.fillStyle = shade;
   context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+}
+
+function drawVideoTo(
+  target: CanvasRenderingContext2D,
+  view: ReturnType<typeof getViewTransform>,
+): void {
+  target.save();
+  target.translate(CANVAS_WIDTH, 0);
+  target.scale(-1, 1);
+  target.drawImage(video, view.dx, view.dy, view.width, view.height);
+  target.restore();
 }
 
 function mapPoint(

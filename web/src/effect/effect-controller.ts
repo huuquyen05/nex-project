@@ -1,4 +1,4 @@
-import { createAfterimageSprite, type AfterimageSprite } from './afterimage';
+import { createCutoutSprite, type CutoutSprite } from './cutout';
 import { ParticleField } from './particles';
 import { createSigil } from './sigil';
 import type { EffectCallbacks, EffectTriggerInput, ScreenPoint } from './types';
@@ -71,7 +71,8 @@ export class EffectController {
   private startedAt = 0;
   private cooldownUntil = 0;
   private anchor: FloorAnchor | null = null;
-  private afterimage: AfterimageSprite | null = null;
+  private snapshot: CanvasImageSource | null = null;
+  private cutout: CutoutSprite | null = null;
   private beams: Beam[] = [];
   private glitchBars: GlitchBar[] = [];
   private readonly reducedMotion = window.matchMedia(
@@ -114,6 +115,14 @@ export class EffectController {
       input.raisedSide === 'right' ? points[16] : points[15];
     const radius = clamp(stance * 1.2, 260, 520);
 
+    const cutout = createCutoutSprite(
+      input.snapshot,
+      input.mask,
+      this.ctx.canvas.width,
+      this.ctx.canvas.height,
+    );
+    if (!cutout) return false;
+
     this.anchor = {
       center: { x: ankleMid.x, y: Math.max(points[27].y, points[28].y) + 8 },
       radius,
@@ -121,11 +130,8 @@ export class EffectController {
       bodyCenter: midpoint(shoulderMid, hipMid),
       raisedWrist,
     };
-    this.afterimage = createAfterimageSprite(
-      points,
-      this.ctx.canvas.width,
-      this.ctx.canvas.height,
-    );
+    this.snapshot = input.snapshot;
+    this.cutout = cutout;
 
     const seed = Math.floor(input.now) % 100000;
     const random = mulberry32(seed);
@@ -166,9 +172,23 @@ export class EffectController {
     }
 
     this.ctx.save();
+    const zoom = 1 + 0.018 * easeOutCubic(clamp(elapsed / DURATION_S, 0, 1));
+    const center = this.anchor?.bodyCenter ?? {
+      x: this.ctx.canvas.width / 2,
+      y: this.ctx.canvas.height / 2,
+    };
+    this.ctx.translate(center.x, center.y);
+    this.ctx.scale(zoom, zoom);
+    this.ctx.translate(-center.x, -center.y);
+
+    if (this.snapshot) {
+      this.ctx.drawImage(this.snapshot, 0, 0, this.ctx.canvas.width, this.ctx.canvas.height);
+    }
     this.drawGrade(elapsed);
-    this.drawFloor(elapsed);
+    this.drawFloorHalf(elapsed, 'back');
     this.drawAfterimages(elapsed);
+    this.drawPerson();
+    this.drawFloorHalf(elapsed, 'front');
     this.drawShockwaves(elapsed);
     this.drawBeams(elapsed);
     this.particles.draw(this.ctx, elapsed);
@@ -213,6 +233,22 @@ export class EffectController {
     vignette.addColorStop(1, `rgba(1, 1, 7, ${0.65 * strength})`);
     ctx.fillStyle = vignette;
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  }
+
+  private drawFloorHalf(elapsed: number, half: 'back' | 'front'): void {
+    if (!this.anchor) return;
+    const ctx = this.ctx;
+    const splitY = this.anchor.center.y;
+    ctx.save();
+    ctx.beginPath();
+    if (half === 'back') {
+      ctx.rect(0, 0, ctx.canvas.width, splitY);
+    } else {
+      ctx.rect(0, splitY, ctx.canvas.width, ctx.canvas.height - splitY);
+    }
+    ctx.clip();
+    this.drawFloor(elapsed);
+    ctx.restore();
   }
 
   private drawFloor(elapsed: number): void {
@@ -281,8 +317,12 @@ export class EffectController {
     ctx.restore();
   }
 
+  private drawPerson(): void {
+    if (this.cutout) this.ctx.drawImage(this.cutout.person, 0, 0);
+  }
+
   private drawAfterimages(elapsed: number): void {
-    if (!this.afterimage || !this.anchor) return;
+    if (!this.cutout || !this.anchor) return;
     const ctx = this.ctx;
     const fadeIn = smoothstep(0.06, 0.28, elapsed);
     const fadeOut = 1 - smoothstep(2.7, 3.4, elapsed);
@@ -298,16 +338,16 @@ export class EffectController {
     for (const direction of [-1, 1]) {
       const x = direction * offset + sway;
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = alpha * 0.3;
-      ctx.drawImage(this.afterimage.glow, x, 0);
+      ctx.globalAlpha = alpha * 0.34;
+      ctx.drawImage(this.cutout.glow, x, 0);
       ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = alpha * 0.5;
-      ctx.drawImage(this.afterimage.core, x, 0);
+      ctx.globalAlpha = alpha * 0.55;
+      ctx.drawImage(this.cutout.red, x, 0);
     }
     ctx.globalCompositeOperation = 'lighter';
 
-    ctx.globalAlpha = alpha * 0.1;
-    ctx.drawImage(this.afterimage.glow, 0, 0);
+    ctx.globalAlpha = alpha * 0.08;
+    ctx.drawImage(this.cutout.glow, 0, 0);
     ctx.restore();
   }
 

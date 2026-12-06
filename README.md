@@ -27,13 +27,13 @@ Open <http://127.0.0.1:5173> and click **Start camera**.
 ### Effect layers
 
 - Impact flash and screen shake
-- Red silhouette afterimages built from the current pose
-- Cyan floor sigil with two rotating rings
+- Red cutout afterimages of the actual person from the Pose Landmarker segmentation mask
+- Cyan floor sigil with two rotating rings, split behind and in front of the person
 - Expanding floor shockwaves and vertical light streaks
 - Spark and diamond particles
 - Japanese title treatment and colour grade
 
-The afterimages are procedural silhouettes derived from the landmarks, not a second segmentation model. This keeps the effect self-contained and inexpensive; a segmentation-mask version can replace it later for a more photographic silhouette.
+The effect freezes the trigger frame so the masked person cutout, red afterimages, and magic circle stay pixel-aligned. The sigil's back half is drawn before the cutout; its front half is drawn after, so the human occludes the correct half. The mask comes from the existing Pose Landmarker, so no extra segmentation model is loaded.
 
 Relevant code:
 
