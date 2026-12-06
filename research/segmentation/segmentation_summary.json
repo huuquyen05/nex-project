@@ -1,0 +1,70 @@
+{
+  "source": "97bd9605992369326a8d9adf1513092d.mov",
+  "source_width": 2024,
+  "source_height": 1146,
+  "source_fps": 49.077,
+  "frames": 492,
+  "model_load_s": 0.11,
+  "wall_time_s": 48.01,
+  "mask_latency_definition": "inference + mask export; RVM includes upscaling to source resolution; excludes video decode and visualization",
+  "methods": {
+    "pose": {
+      "label": "POSE LANDMARKER MASK",
+      "frames": 492,
+      "mean_ms": 6.877,
+      "median_ms": 6.337,
+      "p95_ms": 12.317,
+      "p99_ms": 13.892,
+      "max_ms": 17.223,
+      "mean_coverage": 0.07597,
+      "mean_iou_vs_rvm": 0.6707
+    },
+    "segmenter": {
+      "label": "IMAGE SEGMENTER \u00b7 SELFIE",
+      "frames": 492,
+      "mean_ms": 2.905,
+      "median_ms": 2.777,
+      "p95_ms": 3.643,
+      "p99_ms": 4.09,
+      "max_ms": 5.235,
+      "mean_coverage": 0.1907,
+      "mean_iou_vs_rvm": 0.7156
+    },
+    "rvm": {
+      "label": "RVM \u00b7 MOBILENETV3",
+      "frames": 492,
+      "mean_ms": 16.812,
+      "median_ms": 16.729,
+      "p95_ms": 17.965,
+      "p99_ms": 18.724,
+      "max_ms": 21.324,
+      "mean_coverage": 0.2228,
+      "mean_iou_vs_rvm": 1.0
+    }
+  },
+  "notes": [
+    "IoU is measured against the RVM mask, not against hand-labeled ground truth.",
+    "The clip contains a baked-in visual effect, which can confuse the segmentation models.",
+    "The selfie Image Segmenter is optimized for close-up selfie framing but is applied here to full-body video."
+  ],
+  "method_details": {
+    "pose": {
+      "model": "pose_landmarker_lite.task",
+      "input": "2024x1146",
+      "mode": "VIDEO",
+      "backend": "CPU"
+    },
+    "segmenter": {
+      "model": "selfie_segmenter.tflite",
+      "input": "2024x1146",
+      "mode": "VIDEO",
+      "backend": "CPU"
+    },
+    "rvm": {
+      "model": "rvm_mobilenetv3_fp32.onnx",
+      "input": "640x360",
+      "downsample_ratio": 0.5,
+      "backend": "onnxruntime CPUExecutionProvider"
+    }
+  }
+}

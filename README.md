@@ -104,6 +104,30 @@ Outputs:
 
 The model timings are native Python CPU timings, not browser WebAssembly timings. Heavy is used as a visual reference for disagreement, not as ground truth.
 
+## Segmentation study
+
+Compare three human-mask approaches on every source frame:
+
+```bash
+uv run python research/segmentation_compare.py
+```
+
+The run produces:
+
+- `research/segmentation/segmentation_comparison.mp4` — 1920×1080, 49.077 fps, 492 frames
+- `research/segmentation/segmentation_keyframe.jpg`
+- `research/segmentation/segmentation_latency_chart.png`
+- `research/segmentation/segmentation_latencies.csv` — one latency row per frame
+- `research/segmentation/segmentation_summary.json`
+
+Models compared:
+
+1. Pose Landmarker optional segmentation mask
+2. MediaPipe Image Segmenter with the selfie model
+3. Robust Video Matting MobileNetV3 via ONNX Runtime
+
+All timings are native Python CPU timings and exclude video decoding/compositing. See the summary JSON for mask resolution details and caveats.
+
 ## Tests
 
 ```bash
