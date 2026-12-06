@@ -9,19 +9,19 @@ export function createSigil(): HTMLCanvasElement {
   if (!ctx) throw new Error('Could not create the sigil canvas.');
 
   ctx.translate(CENTER, CENTER);
-  ctx.strokeStyle = 'rgba(63, 160, 177, 0.9)';
-  ctx.fillStyle = 'rgba(63, 160, 177, 0.7)';
-  ctx.shadowColor = 'rgba(36, 122, 139, 0.6)';
-  ctx.shadowBlur = 5;
+  ctx.strokeStyle = 'rgba(61, 98, 226, 0.95)';
+  ctx.fillStyle = 'rgba(61, 98, 226, 0.72)';
+  ctx.shadowColor = 'rgba(32, 56, 160, 0.7)';
+  ctx.shadowBlur = 8;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
   // Three simple rings.
   for (const [radius, width, alpha] of [
-    [478, 2.6, 0.9],
-    [390, 1.2, 0.6],
-    [258, 1.1, 0.48],
-    [148, 1, 0.4],
+    [478, 3.4, 0.92],
+    [390, 1.8, 0.64],
+    [258, 1.4, 0.5],
+    [148, 1.2, 0.42],
   ] as const) {
     ctx.globalAlpha = alpha;
     ctx.lineWidth = width;

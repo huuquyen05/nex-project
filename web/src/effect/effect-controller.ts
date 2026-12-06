@@ -326,8 +326,8 @@ export class EffectController {
     ctx.translate(anchor.center.x, anchor.center.y);
     ctx.scale(1, 0.3);
     const floorGlow = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 1.35);
-    floorGlow.addColorStop(0, `rgba(51, 146, 163, ${0.1 * strength})`);
-    floorGlow.addColorStop(0.56, `rgba(51, 146, 163, ${0.035 * strength})`);
+    floorGlow.addColorStop(0, `rgba(48, 80, 188, ${0.1 * strength})`);
+    floorGlow.addColorStop(0.56, `rgba(48, 80, 188, ${0.035 * strength})`);
     floorGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = floorGlow;
     ctx.beginPath();
@@ -335,14 +335,14 @@ export class EffectController {
     ctx.fill();
     ctx.restore();
 
-    this.drawSigil(anchor.center, radius, 0.2 + elapsed * 0.26, 0.7 * strength);
-    this.drawSigil(anchor.center, radius * 0.7, -0.4 - elapsed * 0.44, 0.4 * strength);
+    this.drawSigil(anchor.center, radius, 0.2 + elapsed * 0.26, 0.78 * strength);
+    this.drawSigil(anchor.center, radius * 0.7, -0.4 - elapsed * 0.44, 0.46 * strength);
 
     ctx.save();
     ctx.translate(anchor.center.x, anchor.center.y);
     ctx.scale(1, 0.3);
-    ctx.globalAlpha = strength * 0.6;
-    ctx.strokeStyle = 'rgba(96, 194, 208, 0.9)';
+    ctx.globalAlpha = strength * 0.75;
+    ctx.strokeStyle = 'rgba(89, 130, 242, 0.95)';
     ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.arc(0, 0, radius, 0, TAU);
