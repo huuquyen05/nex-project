@@ -113,19 +113,21 @@ export class EffectController {
     const shoulderMid = midpoint(points[11], points[12]);
     const hipMid = midpoint(points[23], points[24]);
     const torso = distance(shoulderMid, hipMid);
-    const ankleMid = midpoint(points[27], points[28]);
     const stance = distance(points[27], points[28]);
     if (torso < 20 || stance < 10) return false;
 
     const raisedWrist =
       input.raisedSide === 'right' ? points[16] : points[15];
-    const radius = clamp(stance * 1.2, 260, 520);
 
-    // The ankles sit above the floor. Put the sigil at the lowest foot point
-    // and add a small downward offset so the ellipse reads as ground contact.
-    const footPoints = [27, 28, 29, 30, 31, 32].map((index) => points[index]);
-    const groundY = Math.max(...footPoints.map((point) => point.y));
-    const groundOffset = Math.max(24, radius * 0.08);
+    // The two heels and two toe tips define the grounded footprint. The sigil
+    // is centred on their average and its diameter is three toe spans.
+    const footPoints = [29, 30, 31, 32].map((index) => points[index]);
+    const toeSpan = distance(points[31], points[32]);
+    const radius = toeSpan * 1.5;
+    const floorCenter = {
+      x: footPoints.reduce((sum, point) => sum + point.x, 0) / footPoints.length,
+      y: footPoints.reduce((sum, point) => sum + point.y, 0) / footPoints.length,
+    };
 
     const cutout = createCutoutSprite(
       input.snapshot,
@@ -136,7 +138,7 @@ export class EffectController {
     if (!cutout) return false;
 
     this.anchor = {
-      center: { x: ankleMid.x, y: groundY + groundOffset },
+      center: floorCenter,
       radius,
       bodyWidth: stance * 1.12,
       bodyCenter: midpoint(shoulderMid, hipMid),
