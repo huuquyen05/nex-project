@@ -115,6 +115,12 @@ export class EffectController {
       input.raisedSide === 'right' ? points[16] : points[15];
     const radius = clamp(stance * 1.2, 260, 520);
 
+    // The ankles sit above the floor. Put the sigil at the lowest foot point
+    // and add a small downward offset so the ellipse reads as ground contact.
+    const footPoints = [27, 28, 29, 30, 31, 32].map((index) => points[index]);
+    const groundY = Math.max(...footPoints.map((point) => point.y));
+    const groundOffset = Math.max(24, radius * 0.08);
+
     const cutout = createCutoutSprite(
       input.snapshot,
       input.mask,
@@ -124,7 +130,7 @@ export class EffectController {
     if (!cutout) return false;
 
     this.anchor = {
-      center: { x: ankleMid.x, y: Math.max(points[27].y, points[28].y) + 8 },
+      center: { x: ankleMid.x, y: groundY + groundOffset },
       radius,
       bodyWidth: stance * 1.12,
       bodyCenter: midpoint(shoulderMid, hipMid),
