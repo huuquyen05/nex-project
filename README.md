@@ -23,6 +23,7 @@ Open <http://127.0.0.1:5173> and click **Start camera**.
 - Pose tracking uses the larger **Pose Landmarker Full** model for better landmark and mask accuracy.
 - Automatic **Blue Silver Chaotic Afterglow** effect after a full match is held for 450ms.
 - Manual **Test FX** button in the header for previewing the effect.
+- **Pose on/off** toggle for the skeleton overlay, including the frozen effect frame.
 - The effect runs for 3.6s, followed by a 1.2s cooldown. Pose inference pauses while the effect renders.
 
 ### Effect layers

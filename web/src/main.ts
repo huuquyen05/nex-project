@@ -49,6 +49,7 @@ const startButton = requireElement<HTMLButtonElement>('start-button');
 const errorMessage = requireElement<HTMLParagraphElement>('error');
 const stage = requireElement<HTMLElement>('stage');
 const effectButton = requireElement<HTMLButtonElement>('effect-button');
+const poseToggle = requireElement<HTMLButtonElement>('pose-toggle');
 const featurePanel = new FeaturePanel();
 
 const context = getCanvasContext();
@@ -70,11 +71,19 @@ let latestMask: MPMask | null = null;
 let features: FeatureResult | null = null;
 let lastFeaturePanelUpdate = 0;
 let matchStartedAt = 0;
+let showPoseOverlay = true;
 
 const effect = new EffectController(context, {
   onStart: startEffectUi,
   onEnd: endEffectUi,
 });
+
+function setPoseOverlay(enabled: boolean): void {
+  showPoseOverlay = enabled;
+  poseToggle.textContent = enabled ? 'Pose on' : 'Pose off';
+  poseToggle.setAttribute('aria-pressed', String(enabled));
+  effect.setPoseOverlay(enabled);
+}
 
 function startEffectUi(): void {
   stage.classList.remove('effect-active');
@@ -275,6 +284,7 @@ function draw(now: number): void {
     return;
   }
 
+  if (!showPoseOverlay) return;
   const points = landmarks.map((landmark) => mapPoint(landmark, view));
   drawSkeleton(landmarks, points);
 }
@@ -478,6 +488,9 @@ function describeCameraError(error: unknown): string {
 startButton.addEventListener('click', () => void startCamera());
 effectButton.addEventListener('click', () => {
   fireEffect();
+});
+poseToggle.addEventListener('click', () => {
+  setPoseOverlay(!showPoseOverlay);
 });
 
 window.addEventListener('beforeunload', () => {

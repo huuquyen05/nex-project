@@ -73,6 +73,8 @@ export class EffectController {
   private anchor: FloorAnchor | null = null;
   private snapshot: CanvasImageSource | null = null;
   private cutout: CutoutSprite | null = null;
+  private posePoints: ScreenPoint[] | null = null;
+  private poseOverlay = true;
   private beams: Beam[] = [];
   private glitchBars: GlitchBar[] = [];
   private readonly reducedMotion = window.matchMedia(
@@ -86,6 +88,10 @@ export class EffectController {
 
   get isActive(): boolean {
     return this.active;
+  }
+
+  setPoseOverlay(enabled: boolean): void {
+    this.poseOverlay = enabled;
   }
 
   get durationMs(): number {
@@ -138,6 +144,7 @@ export class EffectController {
     };
     this.snapshot = input.snapshot;
     this.cutout = cutout;
+    this.posePoints = points;
 
     const seed = Math.floor(input.now) % 100000;
     const random = mulberry32(seed);
@@ -199,7 +206,50 @@ export class EffectController {
     this.drawBeams(elapsed);
     this.particles.draw(this.ctx, elapsed);
     this.drawImpact(elapsed);
+    this.drawPoseOverlay();
     this.ctx.restore();
+  }
+
+  private drawPoseOverlay(): void {
+    if (!this.poseOverlay || !this.posePoints) return;
+    const points = this.posePoints;
+    const connections: Array<[number, number]> = [
+      [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
+      [11, 23], [12, 24], [23, 24], [23, 25], [25, 27],
+      [24, 26], [26, 28], [27, 29], [29, 31], [27, 31],
+      [28, 30], [30, 32], [28, 32],
+    ];
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(2, 8, 12, 0.75)';
+    ctx.lineWidth = 6;
+    for (const [start, end] of connections) {
+      ctx.beginPath();
+      ctx.moveTo(points[start].x, points[start].y);
+      ctx.lineTo(points[end].x, points[end].y);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(105, 231, 246, 0.9)';
+    ctx.lineWidth = 2;
+    for (const [start, end] of connections) {
+      ctx.beginPath();
+      ctx.moveTo(points[start].x, points[start].y);
+      ctx.lineTo(points[end].x, points[end].y);
+      ctx.stroke();
+    }
+    for (let index = 11; index < points.length; index += 1) {
+      ctx.fillStyle = '#f2fbff';
+      ctx.strokeStyle = 'rgba(2, 8, 12, 0.8)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(points[index].x, points[index].y, 3.2, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   private drawGrade(elapsed: number): void {

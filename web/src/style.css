@@ -353,6 +353,31 @@ button:focus-visible {
   align-items: center;
 }
 
+.pose-button {
+  min-height: 31px;
+  padding: 0 11px;
+  border: 1px solid rgba(105, 231, 246, 0.26);
+  border-radius: 999px;
+  color: var(--cyan);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  background: rgba(105, 231, 246, 0.05);
+  cursor: pointer;
+}
+
+.pose-button:hover {
+  border-color: rgba(105, 231, 246, 0.55);
+  background: rgba(105, 231, 246, 0.1);
+}
+
+.pose-button[aria-pressed="false"] {
+  color: var(--muted);
+  border-color: rgba(155, 228, 240, 0.12);
+  background: transparent;
+}
+
 .effect-button {
   min-height: 31px;
   padding: 0 12px;
@@ -626,7 +651,32 @@ button:focus-visible {
     gap: 6px;
   }
 
-  .effect-button {
+  .pose-button {
+  min-height: 31px;
+  padding: 0 11px;
+  border: 1px solid rgba(105, 231, 246, 0.26);
+  border-radius: 999px;
+  color: var(--cyan);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  background: rgba(105, 231, 246, 0.05);
+  cursor: pointer;
+}
+
+.pose-button:hover {
+  border-color: rgba(105, 231, 246, 0.55);
+  background: rgba(105, 231, 246, 0.1);
+}
+
+.pose-button[aria-pressed="false"] {
+  color: var(--muted);
+  border-color: rgba(155, 228, 240, 0.12);
+  background: transparent;
+}
+
+.effect-button {
     min-height: 26px;
     padding: 0 9px;
     font-size: 8px;
