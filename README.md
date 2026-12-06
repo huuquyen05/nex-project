@@ -20,6 +20,7 @@ Open <http://127.0.0.1:5173> and click **Start camera**.
 - Each feature is marked green when it falls inside its target window.
 - `POSE MATCH` is shown when the full body is visible and all 14 features are in range.
 - Target windows are initial values calibrated on the stable part of the reference clip.
+- Pose tracking uses the larger **Pose Landmarker Full** model for better landmark and mask accuracy.
 - Automatic **Blue Silver Chaotic Afterglow** effect after a full match is held for 450ms.
 - Manual **Test FX** button in the header for previewing the effect.
 - The effect runs for 3.6s, followed by a 1.2s cooldown. Pose inference pauses while the effect renders.

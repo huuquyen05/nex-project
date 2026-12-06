@@ -5,10 +5,10 @@ import { fileURLToPath } from 'node:url';
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const publicDir = join(webRoot, 'public');
 const wasmTarget = join(publicDir, 'wasm');
-const modelTarget = join(publicDir, 'models', 'pose_landmarker_lite.task');
+const modelTarget = join(publicDir, 'models', 'pose_landmarker_full.task');
 const modelUrl =
   process.env.POSE_MODEL_URL ??
-  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
 
 async function exists(path) {
   try {
@@ -40,7 +40,7 @@ async function downloadModel() {
     return;
   }
 
-  console.log('Downloading Pose Landmarker Lite model...');
+  console.log('Downloading Pose Landmarker Full model...');
   const response = await fetch(modelUrl);
   if (!response.ok) {
     throw new Error(`Model download failed: ${response.status} ${response.statusText}`);

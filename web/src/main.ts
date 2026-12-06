@@ -103,7 +103,7 @@ async function loadModel(): Promise<void> {
     const fileset = await FilesetResolver.forVisionTasks('/wasm');
     landmarker = await PoseLandmarker.createFromOptions(fileset, {
       baseOptions: {
-        modelAssetPath: '/models/pose_landmarker_lite.task',
+        modelAssetPath: '/models/pose_landmarker_full.task',
         delegate: 'CPU',
       },
       runningMode: 'VIDEO',
@@ -111,7 +111,7 @@ async function loadModel(): Promise<void> {
       outputSegmentationMasks: true,
     });
 
-    setStatus('Model ready', 'ready');
+    setStatus('Full model ready', 'ready');
     startButton.disabled = false;
   } catch (error) {
     console.error(error);
