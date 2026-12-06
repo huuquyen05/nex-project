@@ -196,8 +196,9 @@ export class EffectController {
     this.ctx.scale(zoom, zoom);
     this.ctx.translate(-center.x, -center.y);
 
-    if (this.snapshot) {
-      this.ctx.drawImage(this.snapshot, 0, 0, this.ctx.canvas.width, this.ctx.canvas.height);
+    const background = this.cutout?.plate ?? this.snapshot;
+    if (background) {
+      this.ctx.drawImage(background, 0, 0, this.ctx.canvas.width, this.ctx.canvas.height);
     }
     this.drawGrade(elapsed);
     this.drawBackgroundWash(elapsed);
@@ -412,7 +413,7 @@ export class EffectController {
       ctx.globalAlpha = alpha * 0.34;
       ctx.drawImage(this.cutout.glow, x, 0);
       ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = alpha * 0.55;
+      ctx.globalAlpha = Math.min(1, alpha * 1.1);
       ctx.drawImage(this.cutout.red, x, 0);
     }
     ctx.globalCompositeOperation = 'lighter';

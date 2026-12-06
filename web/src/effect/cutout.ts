@@ -2,6 +2,7 @@ export interface CutoutSprite {
   person: HTMLCanvasElement;
   red: HTMLCanvasElement;
   glow: HTMLCanvasElement;
+  plate: HTMLCanvasElement;
 }
 
 function canvas(width: number, height: number): HTMLCanvasElement {
@@ -54,6 +55,18 @@ export function createCutoutSprite(
   glowCtx.fillStyle = 'rgba(255, 20, 65, 0.35)';
   glowCtx.fillRect(0, 0, width, height);
 
-  return { person, red, glow };
+  // Background plate with the human erased. This prevents the original person
+  // from showing through at soft mask edges when they are re-composited.
+  const plate = canvas(width, height);
+  const plateCtx = plate.getContext('2d');
+  if (!plateCtx) return null;
+  plateCtx.drawImage(snapshot, 0, 0, width, height);
+  plateCtx.globalCompositeOperation = 'destination-out';
+  plateCtx.drawImage(mask, 0, 0, width, height);
+  plateCtx.globalCompositeOperation = 'destination-over';
+  plateCtx.fillStyle = '#061a44';
+  plateCtx.fillRect(0, 0, width, height);
+
+  return { person, red, glow, plate };
 }
 
