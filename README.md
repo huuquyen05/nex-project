@@ -52,6 +52,14 @@ Relevant code:
 - [`web/src/effect/effect-controller.ts`](web/src/effect/effect-controller.ts) — effect timeline and compositing
 - [`web/src/effect/sigil.ts`](web/src/effect/sigil.ts) — procedural white sigil texture
 
+## Application flow
+
+![Pose Tracker application flow](docs/application-flow.png)
+
+The app loads only the **Pose Landmarker Full** model (`/models/pose_landmarker_full.task`). Lite and Heavy are research comparison variants and are not used by the web app. Pose inference pauses while the 3.6s effect is active.
+
+The flow source is [`docs/application-flow.dot`](docs/application-flow.dot); there is also an [SVG version](docs/application-flow.svg).
+
 ## Research
 
 Run these commands from the repository root. Python dependencies are managed by `uv`; run `uv sync` once. The scripts default to the reference clip `97bd9605992369326a8d9adf1513092d.mov` at the repository root and accept `--video <path>` to override it. The clip is not committed. The single-model scripts use the Full model downloaded by `npm run setup:assets`.

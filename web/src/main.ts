@@ -13,6 +13,7 @@ const CANVAS_WIDTH = 1280;
 const CANVAS_HEIGHT = 720;
 const INFERENCE_INTERVAL_MS = 1000 / 30;
 const MATCH_HOLD_MS = 450;
+const POSE_MODEL_PATH = '/models/pose_landmarker_full.task';
 
 const BODY_CONNECTIONS = [
   [11, 12],
@@ -112,7 +113,7 @@ async function loadModel(): Promise<void> {
     const fileset = await FilesetResolver.forVisionTasks('/wasm');
     landmarker = await PoseLandmarker.createFromOptions(fileset, {
       baseOptions: {
-        modelAssetPath: '/models/pose_landmarker_full.task',
+        modelAssetPath: POSE_MODEL_PATH,
         delegate: 'CPU',
       },
       runningMode: 'VIDEO',

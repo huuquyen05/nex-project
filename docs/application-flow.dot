@@ -1,0 +1,98 @@
+digraph app_flow {
+  graph [
+    bgcolor="#05080d",
+    fontname="Helvetica",
+    fontcolor="#eaf8fb",
+    label="Pose Tracker · application flow\nDefault runtime model: Pose Landmarker Full · 33 landmarks · segmentation mask",
+    labelloc="t",
+    fontsize=22,
+    rankdir="TB",
+    newrank=true,
+    pad="0.4",
+    nodesep="0.34",
+    ranksep="0.42",
+    splines="spline"
+  ];
+  node [
+    shape="box",
+    style="rounded,filled",
+    fillcolor="#0a1723",
+    color="#2a5261",
+    fontcolor="#eaf8fb",
+    fontname="Helvetica",
+    fontsize=13,
+    margin="0.18,0.10",
+    penwidth=1.1
+  ];
+  edge [
+    color="#77a8b3",
+    fontcolor="#9ab4bd",
+    fontname="Helvetica",
+    fontsize=10,
+    arrowsize=0.65,
+    penwidth=1.1
+  ];
+
+  subgraph cluster_start {
+    label="1 · STARTUP";
+    fontcolor="#69e7f6";
+    fontsize=12;
+    color="#23515f";
+    style="rounded,dashed";
+    page [label="Page load\nVite + TypeScript"];
+    assets [label="Load MediaPipe WASM\n+ Pose Landmarker Full\nsegmentation masks enabled"];
+    ready [label="Model ready\nStart camera enabled", fillcolor="#0d2630", color="#69e7f6"];
+    page -> assets -> ready;
+  }
+
+  subgraph cluster_track {
+    label="2 · TRACKING LOOP · main.ts";
+    fontcolor="#69e7f6";
+    fontsize=12;
+    color="#23515f";
+    style="rounded,dashed";
+    camera [label="Start camera\ngetUserMedia → mirrored preview"];
+    loop [label="30 fps tracking loop\nPoseLandmarker.detectForVideo", fillcolor="#0d2630", color="#69e7f6"];
+    outputs [label="33 landmarks\n+ segmentation mask"];
+    features [label="extractFeatures()\n14 torso-normalised 2D features\nfeatures.ts"];
+    ui [label="Draw mirrored video\n+ skeleton + live feature panel\noptional Pose on/off"];
+    match [shape="diamond", label="Full body AND\n14/14 in range?", fillcolor="#12303a", color="#4c8c9a", fontsize=11, margin="0.04,0.03"];
+    hold [shape="diamond", label="Held for\n450 ms?", fillcolor="#12303a", color="#4c8c9a", fontsize=11, margin="0.04,0.03"];
+    manual [label="Test FX button\nmanual trigger", fillcolor="#101b23", color="#7f9aa4", style="rounded,dashed"];
+    camera -> loop;
+    loop -> outputs -> features -> ui -> match;
+    match -> hold [label=" yes "];
+    match -> loop [label=" no · reset hold", style="dashed", constraint=false, color="#5d7780"];
+    hold -> loop [label=" no", style="dashed", constraint=false, color="#5d7780"];
+    ui -> manual [style="invis"];
+  }
+
+  subgraph cluster_effect {
+    label="3 · EFFECT · effect-controller.ts";
+    fontcolor="#ff6b8a";
+    fontsize=12;
+    color="#743247";
+    style="rounded,dashed";
+    capture [label="Capture frozen frame\n+ align mask", fillcolor="#21101a", color="#b04b65"];
+    cutout [label="Build cutouts + plate\ncutout.ts\nperson · red silhouettes · erased background", fillcolor="#21101a", color="#b04b65"];
+    effect [label="Effect active\nfreeze frame · 3.6 s", fillcolor="#2b1420", color="#ff6b8a"];
+    layers [label="Draw order\nblue wash → full white sigil\n→ red silhouettes → human cutout\n→ waves · beams · particles · title", fillcolor="#21101a", color="#b04b65"];
+    cooldown [label="Effect ends\n1.2 s cooldown", fillcolor="#21101a", color="#b04b65"];
+    capture -> cutout -> effect -> layers -> cooldown;
+    cooldown -> loop [label="resume tracking", style="dashed", constraint=false, color="#8f6070"];
+  }
+
+  ready -> camera;
+  hold -> capture [label=" yes · trigger", color="#ff6b8a", fontcolor="#ff9aae"];
+  manual -> capture [label=" manual", style="dashed", color="#9a7c86"];
+
+  note [
+    shape="note",
+    label="Pose inference pauses while the effect is active.\nThe Full model is the app default; Lite and Heavy are\nresearch comparison variants only.",
+    fillcolor="#0d1720",
+    color="#3b5962",
+    fontcolor="#9ab4bd",
+    fontsize=11,
+    style="filled"
+  ];
+}
