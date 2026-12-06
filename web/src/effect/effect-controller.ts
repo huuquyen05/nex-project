@@ -82,7 +82,7 @@ export class EffectController {
   ).matches;
 
   constructor(
-    private readonly ctx: CanvasRenderingContext2D,
+    private ctx: CanvasRenderingContext2D,
     private readonly callbacks: EffectCallbacks = {},
   ) {}
 
@@ -203,9 +203,10 @@ export class EffectController {
     this.drawGrade(elapsed);
     this.drawBackgroundWash(elapsed);
     this.drawFloorHalf(elapsed, 'back');
+    this.drawFloorHalf(elapsed, 'front');
     this.drawAfterimages(elapsed);
     this.drawPerson();
-    this.drawFloorHalf(elapsed, 'front');
+    this.drawFrontCircleOnPerson(elapsed);
     this.drawShockwaves(elapsed);
     this.drawBeams(elapsed);
     this.particles.draw(this.ctx, elapsed);
@@ -391,6 +392,27 @@ export class EffectController {
 
   private drawPerson(): void {
     if (this.cutout) this.ctx.drawImage(this.cutout.person, 0, 0);
+  }
+
+  private drawFrontCircleOnPerson(elapsed: number): void {
+    if (!this.anchor || !this.cutout) return;
+    const mainCtx = this.ctx;
+    const overlay = document.createElement('canvas');
+    overlay.width = mainCtx.canvas.width;
+    overlay.height = mainCtx.canvas.height;
+    const overlayCtx = overlay.getContext('2d');
+    if (!overlayCtx) return;
+
+    this.ctx = overlayCtx;
+    try {
+      this.drawFloorHalf(elapsed, 'front');
+    } finally {
+      this.ctx = mainCtx;
+    }
+
+    overlayCtx.globalCompositeOperation = 'destination-in';
+    overlayCtx.drawImage(this.cutout.person, 0, 0);
+    mainCtx.drawImage(overlay, 0, 0);
   }
 
   private drawAfterimages(elapsed: number): void {
