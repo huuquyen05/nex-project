@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FEATURE_KEYS,
   FEATURE_SPECS,
   extractFeatures,
   type FeatureKey,
   type Landmark,
 } from '../src/features';
+import { POSE_LANDMARK, POSE_LANDMARK_COUNT } from '../src/pose/landmarks';
 import fixture from './fixtures/target_landmarks.json';
 
 const PYTHON_KEYS: Record<FeatureKey, string> = {
@@ -25,7 +27,11 @@ const PYTHON_KEYS: Record<FeatureKey, string> = {
 };
 
 function blankPose(): Landmark[] {
-  return Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0 }));
+  return Array.from({ length: POSE_LANDMARK_COUNT }, () => ({
+    x: 0.5,
+    y: 0.5,
+    visibility: 0,
+  }));
 }
 
 function setPoint(
@@ -40,18 +46,18 @@ function setPoint(
 
 function standingPose(): Landmark[] {
   const pose = blankPose();
-  setPoint(pose, 11, 450, 300);
-  setPoint(pose, 12, 550, 300);
-  setPoint(pose, 13, 440, 410);
-  setPoint(pose, 14, 560, 410);
-  setPoint(pose, 15, 430, 520);
-  setPoint(pose, 16, 570, 520);
-  setPoint(pose, 23, 470, 450);
-  setPoint(pose, 24, 530, 450);
-  setPoint(pose, 25, 455, 600);
-  setPoint(pose, 26, 545, 600);
-  setPoint(pose, 27, 445, 760);
-  setPoint(pose, 28, 555, 760);
+  setPoint(pose, POSE_LANDMARK.LEFT_SHOULDER, 450, 300);
+  setPoint(pose, POSE_LANDMARK.RIGHT_SHOULDER, 550, 300);
+  setPoint(pose, POSE_LANDMARK.LEFT_ELBOW, 440, 410);
+  setPoint(pose, POSE_LANDMARK.RIGHT_ELBOW, 560, 410);
+  setPoint(pose, POSE_LANDMARK.LEFT_WRIST, 430, 520);
+  setPoint(pose, POSE_LANDMARK.RIGHT_WRIST, 570, 520);
+  setPoint(pose, POSE_LANDMARK.LEFT_HIP, 470, 450);
+  setPoint(pose, POSE_LANDMARK.RIGHT_HIP, 530, 450);
+  setPoint(pose, POSE_LANDMARK.LEFT_KNEE, 455, 600);
+  setPoint(pose, POSE_LANDMARK.RIGHT_KNEE, 545, 600);
+  setPoint(pose, POSE_LANDMARK.LEFT_ANKLE, 445, 760);
+  setPoint(pose, POSE_LANDMARK.RIGHT_ANKLE, 555, 760);
   return pose;
 }
 
@@ -89,7 +95,10 @@ describe('extractFeatures', () => {
 
   it('requires every critical joint to be visible', () => {
     const pose = standingPose();
-    pose[27] = { ...pose[27], visibility: 0.1 };
+    pose[POSE_LANDMARK.LEFT_ANKLE] = {
+      ...pose[POSE_LANDMARK.LEFT_ANKLE],
+      visibility: 0.1,
+    };
 
     const result = extractFeatures(pose, 1000, 1000);
 
@@ -99,7 +108,10 @@ describe('extractFeatures', () => {
 
   it('normalizes the shoulder line to an acute angle', () => {
     const pose = fixture.landmarks.map((landmark) => ({ ...landmark }));
-    [pose[11].x, pose[12].x] = [pose[12].x, pose[11].x];
+    [pose[POSE_LANDMARK.LEFT_SHOULDER].x, pose[POSE_LANDMARK.RIGHT_SHOULDER].x] = [
+      pose[POSE_LANDMARK.RIGHT_SHOULDER].x,
+      pose[POSE_LANDMARK.LEFT_SHOULDER].x,
+    ];
 
     const result = extractFeatures(pose, fixture.image_width, fixture.image_height);
 
@@ -109,5 +121,13 @@ describe('extractFeatures', () => {
 
   it('returns null for malformed landmarks', () => {
     expect(extractFeatures([], 1000, 1000)).toBeNull();
+  });
+});
+
+describe('feature config', () => {
+  it('defines every feature key exactly once', () => {
+    expect(FEATURE_SPECS.map((spec) => spec.key).sort()).toEqual(
+      [...FEATURE_KEYS].sort(),
+    );
   });
 });

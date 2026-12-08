@@ -1,51 +1,38 @@
+import {
+  FEATURE_MATCH,
+  FEATURE_SPECS,
+  type FeatureKey,
+  type FeatureSpec,
+} from './config/features';
+import {
+  CRITICAL_LANDMARKS,
+  POSE_LANDMARK,
+  POSE_LANDMARK_COUNT,
+  SIDE_LANDMARKS,
+} from './pose/landmarks';
+import {
+  angleDegrees,
+  distance,
+  midpoint,
+  ratio,
+  type Point,
+} from './lib/geometry';
+
+export {
+  FEATURE_KEYS,
+  FEATURE_MATCH,
+  FEATURE_SPECS,
+  type FeatureKey,
+  type FeatureSpec,
+} from './config/features';
+
 export interface Landmark {
   x: number;
   y: number;
   visibility?: number;
 }
 
-export type FeatureKey =
-  | 'torsoLean'
-  | 'shoulderTilt'
-  | 'frontality'
-  | 'hipDepth'
-  | 'kneeFlex'
-  | 'hipFlex'
-  | 'stanceWidth'
-  | 'kneeSpread'
-  | 'kneeAsym'
-  | 'raisedWristLift'
-  | 'raisedElbow'
-  | 'lowWristOffset'
-  | 'wristGap'
-  | 'raisedWristLateral';
-
-export interface FeatureSpec {
-  key: FeatureKey;
-  label: string;
-  min: number;
-  max: number;
-  decimals: number;
-  unit: '' | '°' | '×' | 'TU';
-  signed?: boolean;
-}
-
-export interface FeatureVector {
-  torsoLean: number;
-  shoulderTilt: number;
-  frontality: number;
-  hipDepth: number;
-  kneeFlex: number;
-  hipFlex: number;
-  stanceWidth: number;
-  kneeSpread: number;
-  kneeAsym: number;
-  raisedWristLift: number;
-  raisedElbow: number;
-  lowWristOffset: number;
-  wristGap: number;
-  raisedWristLateral: number;
-}
+export type FeatureVector = Record<FeatureKey, number>;
 
 export interface FeatureResult {
   values: FeatureVector;
@@ -56,100 +43,11 @@ export interface FeatureResult {
   matched: boolean;
 }
 
-/**
- * Target windows are calibrated from the stable section of the reference clip
- * (4.4–6.4s), then widened slightly for body/camera variation.
- */
-export const FEATURE_SPECS: readonly FeatureSpec[] = [
-  { key: 'torsoLean', label: 'Torso lean', min: 0, max: 15, decimals: 1, unit: '°' },
-  { key: 'shoulderTilt', label: 'Shoulder tilt', min: 0, max: 15, decimals: 1, unit: '°' },
-  { key: 'frontality', label: 'Frontality', min: 0.55, max: 1.15, decimals: 2, unit: '×' },
-  {
-    key: 'hipDepth',
-    label: 'Hip depth',
-    min: -0.45,
-    max: 0.3,
-    decimals: 2,
-    unit: 'TU',
-    signed: true,
-  },
-  { key: 'kneeFlex', label: 'Knee flexion', min: 65, max: 120, decimals: 0, unit: '°' },
-  { key: 'hipFlex', label: 'Hip flexion', min: 65, max: 125, decimals: 0, unit: '°' },
-  { key: 'stanceWidth', label: 'Stance width', min: 1.45, max: 2.6, decimals: 2, unit: '×' },
-  { key: 'kneeSpread', label: 'Knee spread', min: 1.45, max: 2.6, decimals: 2, unit: '×' },
-  { key: 'kneeAsym', label: 'Knee asymmetry', min: 0, max: 20, decimals: 1, unit: '°' },
-  {
-    key: 'raisedWristLift',
-    label: 'Raised wrist lift',
-    min: -0.15,
-    max: 0.9,
-    decimals: 2,
-    unit: 'TU',
-    signed: true,
-  },
-  { key: 'raisedElbow', label: 'Raised elbow angle', min: 15, max: 110, decimals: 0, unit: '°' },
-  {
-    key: 'lowWristOffset',
-    label: 'Low wrist offset',
-    min: -0.9,
-    max: 0,
-    decimals: 2,
-    unit: 'TU',
-    signed: true,
-  },
-  { key: 'wristGap', label: 'Wrist height gap', min: 0.25, max: 1.2, decimals: 2, unit: 'TU' },
-  {
-    key: 'raisedWristLateral',
-    label: 'Raised wrist lateral',
-    min: 0.35,
-    max: 1.1,
-    decimals: 2,
-    unit: '×',
-  },
-];
-
-const MIN_VISIBILITY = 0.35;
-const CRITICAL = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28] as const;
-
-const SIDE = {
-  left: { shoulder: 11, elbow: 13, wrist: 15, hip: 23, knee: 25, ankle: 27 },
-  right: { shoulder: 12, elbow: 14, wrist: 16, hip: 24, knee: 26, ankle: 28 },
-} as const;
-
-interface Point {
-  x: number;
-  y: number;
-}
-
 function point(landmarks: Landmark[], index: number, width: number, height: number): Point {
   return {
     x: landmarks[index].x * width,
     y: landmarks[index].y * height,
   };
-}
-
-function midpoint(a: Point, b: Point): Point {
-  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-}
-
-function distance(a: Point, b: Point): number {
-  return Math.hypot(a.x - b.x, a.y - b.y);
-}
-
-function ratio(numerator: number, denominator: number): number {
-  return denominator > 1e-6 ? numerator / denominator : Number.NaN;
-}
-
-function angleDegrees(a: Point, b: Point, c: Point): number {
-  const abX = a.x - b.x;
-  const abY = a.y - b.y;
-  const cbX = c.x - b.x;
-  const cbY = c.y - b.y;
-  const denominator = Math.hypot(abX, abY) * Math.hypot(cbX, cbY);
-  if (denominator === 0) return Number.NaN;
-
-  const cosine = Math.min(1, Math.max(-1, (abX * cbX + abY * cbY) / denominator));
-  return (Math.acos(cosine) * 180) / Math.PI;
 }
 
 function shoulderTiltDegrees(left: Point, right: Point): number {
@@ -160,22 +58,9 @@ function shoulderTiltDegrees(left: Point, right: Point): number {
 }
 
 function emptyVector(): FeatureVector {
-  return {
-    torsoLean: Number.NaN,
-    shoulderTilt: Number.NaN,
-    frontality: Number.NaN,
-    hipDepth: Number.NaN,
-    kneeFlex: Number.NaN,
-    hipFlex: Number.NaN,
-    stanceWidth: Number.NaN,
-    kneeSpread: Number.NaN,
-    kneeAsym: Number.NaN,
-    raisedWristLift: Number.NaN,
-    raisedElbow: Number.NaN,
-    lowWristOffset: Number.NaN,
-    wristGap: Number.NaN,
-    raisedWristLateral: Number.NaN,
-  };
+  return Object.fromEntries(
+    FEATURE_SPECS.map((spec) => [spec.key, Number.NaN]),
+  ) as FeatureVector;
 }
 
 /**
@@ -187,32 +72,47 @@ export function extractFeatures(
   imageWidth: number,
   imageHeight: number,
 ): FeatureResult | null {
-  if (landmarks.length < 33 || imageWidth <= 0 || imageHeight <= 0) return null;
+  if (landmarks.length < POSE_LANDMARK_COUNT || imageWidth <= 0 || imageHeight <= 0) {
+    return null;
+  }
 
-  const p = Array.from({ length: 33 }, (_, index) =>
+  const p = Array.from({ length: POSE_LANDMARK_COUNT }, (_, index) =>
     point(landmarks, index, imageWidth, imageHeight),
   );
-  const visibility = (index: number) => landmarks[index].visibility ?? 0;
-  const minVisibility = Math.min(...CRITICAL.map(visibility));
-  const fullBody = CRITICAL.every((index) => visibility(index) >= MIN_VISIBILITY);
+  const leftShoulder = p[POSE_LANDMARK.LEFT_SHOULDER];
+  const rightShoulder = p[POSE_LANDMARK.RIGHT_SHOULDER];
+  const leftWrist = p[POSE_LANDMARK.LEFT_WRIST];
+  const rightWrist = p[POSE_LANDMARK.RIGHT_WRIST];
+  const leftHip = p[POSE_LANDMARK.LEFT_HIP];
+  const rightHip = p[POSE_LANDMARK.RIGHT_HIP];
+  const leftKnee = p[POSE_LANDMARK.LEFT_KNEE];
+  const rightKnee = p[POSE_LANDMARK.RIGHT_KNEE];
+  const leftAnkle = p[POSE_LANDMARK.LEFT_ANKLE];
+  const rightAnkle = p[POSE_LANDMARK.RIGHT_ANKLE];
 
-  const shoulderMid = midpoint(p[11], p[12]);
-  const hipMid = midpoint(p[23], p[24]);
-  const kneeMid = midpoint(p[25], p[26]);
+  const visibility = (index: number) => landmarks[index].visibility ?? 0;
+  const minVisibility = Math.min(...CRITICAL_LANDMARKS.map(visibility));
+  const fullBody = CRITICAL_LANDMARKS.every(
+    (index) => visibility(index) >= FEATURE_MATCH.minVisibility,
+  );
+
+  const shoulderMid = midpoint(leftShoulder, rightShoulder);
+  const hipMid = midpoint(leftHip, rightHip);
+  const kneeMid = midpoint(leftKnee, rightKnee);
   const torsoLength = distance(shoulderMid, hipMid);
   if (torsoLength <= 1e-6) return null;
 
-  const shoulderWidth = distance(p[11], p[12]);
-  const kneeLeft = angleDegrees(p[23], p[25], p[27]);
-  const kneeRight = angleDegrees(p[24], p[26], p[28]);
-  const hipLeft = angleDegrees(p[11], p[23], p[25]);
-  const hipRight = angleDegrees(p[12], p[24], p[26]);
+  const shoulderWidth = distance(leftShoulder, rightShoulder);
+  const kneeLeft = angleDegrees(leftHip, leftKnee, leftAnkle);
+  const kneeRight = angleDegrees(rightHip, rightKnee, rightAnkle);
+  const hipLeft = angleDegrees(leftShoulder, leftHip, leftKnee);
+  const hipRight = angleDegrees(rightShoulder, rightHip, rightKnee);
 
-  const leftWristVisible = visibility(15) >= MIN_VISIBILITY;
-  const rightWristVisible = visibility(16) >= MIN_VISIBILITY;
+  const leftWristVisible = visibility(POSE_LANDMARK.LEFT_WRIST) >= FEATURE_MATCH.minVisibility;
+  const rightWristVisible = visibility(POSE_LANDMARK.RIGHT_WRIST) >= FEATURE_MATCH.minVisibility;
   let raisedSide: 'left' | 'right' | null = null;
   if (leftWristVisible && rightWristVisible) {
-    raisedSide = p[15].y <= p[16].y ? 'left' : 'right';
+    raisedSide = leftWrist.y <= rightWrist.y ? 'left' : 'right';
   } else if (leftWristVisible) {
     raisedSide = 'left';
   } else if (rightWristVisible) {
@@ -223,31 +123,31 @@ export function extractFeatures(
   values.torsoLean = Math.abs(
     (Math.atan2(shoulderMid.x - hipMid.x, hipMid.y - shoulderMid.y) * 180) / Math.PI,
   );
-  values.shoulderTilt = shoulderTiltDegrees(p[11], p[12]);
+  values.shoulderTilt = shoulderTiltDegrees(leftShoulder, rightShoulder);
   values.frontality = ratio(shoulderWidth, torsoLength);
   values.hipDepth = ratio(hipMid.y - kneeMid.y, torsoLength);
   values.kneeFlex = (kneeLeft + kneeRight) / 2;
   values.hipFlex = (hipLeft + hipRight) / 2;
-  values.stanceWidth = ratio(distance(p[27], p[28]), shoulderWidth);
-  values.kneeSpread = ratio(distance(p[25], p[26]), shoulderWidth);
+  values.stanceWidth = ratio(distance(leftAnkle, rightAnkle), shoulderWidth);
+  values.kneeSpread = ratio(distance(leftKnee, rightKnee), shoulderWidth);
   values.kneeAsym = Math.abs(kneeLeft - kneeRight);
 
   if (raisedSide) {
-    const raised = SIDE[raisedSide];
-    const low = SIDE[raisedSide === 'left' ? 'right' : 'left'];
-    const raisedWrist = p[raised.wrist];
-    const lowWrist = p[low.wrist];
+    const raised = SIDE_LANDMARKS[raisedSide];
+    const low = SIDE_LANDMARKS[raisedSide === 'left' ? 'right' : 'left'];
+    const raisedWristPoint = p[raised.wrist];
+    const lowWristPoint = p[low.wrist];
 
-    values.raisedWristLift = ratio(shoulderMid.y - raisedWrist.y, torsoLength);
+    values.raisedWristLift = ratio(shoulderMid.y - raisedWristPoint.y, torsoLength);
     values.raisedElbow = angleDegrees(
       p[raised.shoulder],
       p[raised.elbow],
-      raisedWrist,
+      raisedWristPoint,
     );
-    values.lowWristOffset = ratio(lowWrist.y - hipMid.y, torsoLength);
-    values.wristGap = ratio(lowWrist.y - raisedWrist.y, torsoLength);
+    values.lowWristOffset = ratio(lowWristPoint.y - hipMid.y, torsoLength);
+    values.wristGap = ratio(lowWristPoint.y - raisedWristPoint.y, torsoLength);
     values.raisedWristLateral = ratio(
-      Math.abs(raisedWrist.x - shoulderMid.x),
+      Math.abs(raisedWristPoint.x - shoulderMid.x),
       torsoLength,
     );
   }

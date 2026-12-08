@@ -45,7 +45,10 @@ The effect freezes the trigger frame so the mask, afterimages, and sigil stay al
 
 Relevant code:
 
-- [`web/src/features.ts`](web/src/features.ts) — feature definitions, target windows, extraction
+- [`web/src/config/features.ts`](web/src/config/features.ts) — feature keys, labels, target windows, match thresholds
+- [`web/src/features.ts`](web/src/features.ts) — feature extraction, matching, formatting
+- [`web/src/pose/landmarks.ts`](web/src/pose/landmarks.ts) — named pose landmark indices and side maps
+- [`web/src/lib/geometry.ts`](web/src/lib/geometry.ts) — shared 2D geometry helpers
 - [`web/src/feature-panel.ts`](web/src/feature-panel.ts) — live readout UI
 - [`web/src/main.ts`](web/src/main.ts) — camera, pose loop, skeleton overlay, trigger
 - [`web/src/effect/cutout.ts`](web/src/effect/cutout.ts) — mask cutout, red silhouettes, erased background plate
@@ -98,7 +101,7 @@ The initial feature assumptions were corrected by this test:
 | Hips at/below knees | Hips slightly **above** knees in this camera view: hip depth −0.14 to −0.09 |
 | Shoulder tilt measured directly | Negative x-direction flipped the angle; normalized to an acute **5–9°** value |
 
-Target windows in `features.ts` are wider than the single-clip measurements to allow for body and camera variation.
+Target windows in [`web/src/config/features.ts`](web/src/config/features.ts) are wider than the single-clip measurements to allow for body and camera variation.
 
 `research/target_landmarks.json` is copied to `web/tests/fixtures/target_landmarks.json`. It is a real Full-model frame extracted by the Python pipeline; the TypeScript extractor is tested against the Python values on that fixture.
 
