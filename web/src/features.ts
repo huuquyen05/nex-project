@@ -139,10 +139,6 @@ export function extractFeatures(
     const lowWristPoint = p[low.wrist];
 
     values.raisedWristLift = ratio(shoulderMid.y - raisedWristPoint.y, torsoLength);
-    values.raisedWristElbowGap = ratio(
-      p[raised.elbow].y - raisedWristPoint.y,
-      torsoLength,
-    );
     values.lowWristOffset = ratio(lowWristPoint.y - hipMid.y, torsoLength);
     values.wristGap = ratio(lowWristPoint.y - raisedWristPoint.y, torsoLength);
     values.raisedWristLateral = ratio(

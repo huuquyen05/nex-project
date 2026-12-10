@@ -104,7 +104,7 @@
 <title>features</title>
 <path fill="#0a1723" stroke="#2a5261" stroke-width="1.1" d="M355.97,-824.98C355.97,-824.98 162.05,-824.98 162.05,-824.98 156.05,-824.98 150.05,-818.98 150.05,-812.98 150.05,-812.98 150.05,-782.08 150.05,-782.08 150.05,-776.08 156.05,-770.08 162.05,-770.08 162.05,-770.08 355.97,-770.08 355.97,-770.08 361.97,-770.08 367.97,-776.08 367.97,-782.08 367.97,-782.08 367.97,-812.98 367.97,-812.98 367.97,-818.98 361.97,-824.98 355.97,-824.98"/>
 <text xml:space="preserve" text-anchor="middle" x="259.01" y="-805.43" font-family="Helvetica,sans-Serif" font-size="13.00" fill="#eaf8fb">extractFeatures()</text>
-<text xml:space="preserve" text-anchor="middle" x="259.01" y="-791.93" font-family="Helvetica,sans-Serif" font-size="13.00" fill="#eaf8fb">14 torso&#45;normalised 2D features</text>
+<text xml:space="preserve" text-anchor="middle" x="259.01" y="-791.93" font-family="Helvetica,sans-Serif" font-size="13.00" fill="#eaf8fb">13 torso&#45;normalised 2D features</text>
 <text xml:space="preserve" text-anchor="middle" x="259.01" y="-778.43" font-family="Helvetica,sans-Serif" font-size="13.00" fill="#eaf8fb">features.ts</text>
 </g>
 <!-- outputs&#45;&gt;features -->
@@ -132,7 +132,7 @@
 <title>match</title>
 <path fill="#12303a" stroke="#4c8c9a" stroke-width="1.1" d="M245.68,-638.96C245.68,-638.96 187.57,-618.58 187.57,-618.58 181.91,-616.6 181.91,-612.62 187.57,-610.64 187.57,-610.64 245.68,-590.26 245.68,-590.26 251.34,-588.28 262.67,-588.28 268.33,-590.26 268.33,-590.26 326.44,-610.64 326.44,-610.64 332.1,-612.62 332.1,-616.6 326.44,-618.58 326.44,-618.58 268.33,-638.96 268.33,-638.96 262.67,-640.94 251.34,-640.94 245.68,-638.96"/>
 <text xml:space="preserve" text-anchor="middle" x="257.01" y="-616.16" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#eaf8fb">Full body AND</text>
-<text xml:space="preserve" text-anchor="middle" x="257.01" y="-604.16" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#eaf8fb">14/14 in range?</text>
+<text xml:space="preserve" text-anchor="middle" x="257.01" y="-604.16" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#eaf8fb">13/13 in range?</text>
 </g>
 <!-- ui&#45;&gt;match -->
 <g id="edge7" class="edge">

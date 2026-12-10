@@ -48,7 +48,6 @@ FEATURE_ORDER = [
     "knee_spread",
     "knee_asym_deg",
     "raised_wrist_lift",
-    "raised_wrist_elbow_gap",
     "low_wrist_offset",
     "wrist_height_gap",
     "raised_wrist_lateral",
@@ -139,7 +138,6 @@ def measure(landmarks, width: int, height: int) -> dict[str, object]:
         "knee_spread": ratio(knee_width, shoulder_width),
         "knee_asym_deg": abs(knee_left - knee_right),
         "raised_wrist_lift": math.nan,
-        "raised_wrist_elbow_gap": math.nan,
         "low_wrist_offset": math.nan,
         "wrist_height_gap": math.nan,
         "raised_wrist_lateral": math.nan,
@@ -154,7 +152,6 @@ def measure(landmarks, width: int, height: int) -> dict[str, object]:
     raised_wrist = p[raised["wrist"]]
     low_wrist = p[low["wrist"]]
     features["raised_wrist_lift"] = ratio(shoulder_mid[1] - raised_wrist[1], torso)
-    features["raised_wrist_elbow_gap"] = ratio(p[raised["elbow"]][1] - raised_wrist[1], torso)
     features["low_wrist_offset"] = ratio(low_wrist[1] - hip_mid[1], torso)
     features["wrist_height_gap"] = ratio(low_wrist[1] - raised_wrist[1], torso)
     features["raised_wrist_lateral"] = ratio(abs(raised_wrist[0] - shoulder_mid[0]), torso)

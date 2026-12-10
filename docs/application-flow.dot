@@ -54,9 +54,9 @@ digraph app_flow {
     camera [label="Start camera\ngetUserMedia → mirrored preview"];
     loop [label="30 fps tracking loop\nPoseLandmarker.detectForVideo", fillcolor="#0d2630", color="#69e7f6"];
     outputs [label="33 landmarks\n+ segmentation mask"];
-    features [label="extractFeatures()\n14 torso-normalised 2D features\nfeatures.ts"];
+    features [label="extractFeatures()\n13 torso-normalised 2D features\nfeatures.ts"];
     ui [label="Draw mirrored video\n+ skeleton + live feature panel\noptional Pose on/off"];
-    match [shape="diamond", label="Full body AND\n14/14 in range?", fillcolor="#12303a", color="#4c8c9a", fontsize=11, margin="0.04,0.03"];
+    match [shape="diamond", label="Full body AND\n13/13 in range?", fillcolor="#12303a", color="#4c8c9a", fontsize=11, margin="0.04,0.03"];
     hold [shape="diamond", label="Held for\n450 ms?", fillcolor="#12303a", color="#4c8c9a", fontsize=11, margin="0.04,0.03"];
     manual [label="Test FX button\nmanual trigger", fillcolor="#101b23", color="#7f9aa4", style="rounded,dashed"];
     camera -> loop;

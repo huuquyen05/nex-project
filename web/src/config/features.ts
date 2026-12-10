@@ -15,7 +15,6 @@ export const FEATURE_KEYS = [
   'kneeSpread',
   'kneeAsym',
   'raisedWristLift',
-  'raisedWristElbowGap',
   'lowWristOffset',
   'wristGap',
   'raisedWristLateral',
@@ -54,15 +53,6 @@ export const FEATURE_SPECS: readonly FeatureSpec[] = [
   { key: 'kneeSpread', label: 'Knee spread', min: 1.45, max: 2.6, decimals: 2, unit: '×' },
   { key: 'kneeAsym', label: 'Knee asymmetry', min: 0, max: 20, decimals: 1, unit: '°' },
   { key: 'raisedWristLift', label: 'Raised wrist lift', min: -0.15, max: 0.9, decimals: 2, unit: 'TU', signed: true },
-  {
-    key: 'raisedWristElbowGap',
-    label: 'Raised wrist–elbow gap',
-    min: 0,
-    max: 0.5,
-    decimals: 2,
-    unit: 'TU',
-    signed: true,
-  },
   {
     key: 'lowWristOffset',
     label: 'Low wrist offset',

@@ -1,6 +1,6 @@
 # Pose Tracker
 
-A browser-only webcam app that tracks a full-body pose with MediaPipe, shows a 33-point skeleton with 14 live engineered features, and triggers the Blue Silver Chaotic Afterglow effect when the target pose is held.
+A browser-only webcam app that tracks a full-body pose with MediaPipe, shows a 33-point skeleton with 13 live engineered features, and triggers the Blue Silver Chaotic Afterglow effect when the target pose is held.
 
 ## Run
 
@@ -20,10 +20,10 @@ Open <http://127.0.0.1:5173> and click **Start camera**.
 ## Current behaviour
 
 - Mirrored webcam preview with a toggleable skeleton overlay.
-- 14 scale-normalised 2D features shown live.
+- 13 scale-normalised 2D features shown live.
 - Feature guide tab with one geometry diagram, target window, and example frame per feature.
 - Each feature is marked green when it falls inside its target window.
-- `POSE MATCH` is shown when the full body is visible and all 14 features are in range.
+- `POSE MATCH` is shown when the full body is visible and all 13 features are in range.
 - Target windows are calibrated on the stable part of the reference clip.
 - Pose tracking uses the **Pose Landmarker Full** model for better landmark and mask accuracy.
 - Automatic **Blue Silver Chaotic Afterglow** effect after a full match is held for 450ms.
@@ -108,7 +108,7 @@ Target windows in [`web/src/config/features.ts`](web/src/config/features.ts) are
 
 ### Annotated video
 
-Build an annotated MP4 and keyframe showing the skeleton, all 14 feature values, target windows, pass/fail markers, and the stable target section. The script uses the app's Full model by default:
+Build an annotated MP4 and keyframe showing the skeleton, all 13 feature values, target windows, pass/fail markers, and the stable target section. The script uses the app's Full model by default:
 
 ```bash
 uv run python research/visualize_features.py
@@ -183,7 +183,7 @@ npm run build
 ## Notes and limitations
 
 - MediaPipe runs with the CPU delegate. Browser-side inference and effect FPS have not been benchmarked across devices.
-- The heuristic requires all 14 features to be in range for 450ms. It has no temporal smoothing or hysteresis beyond that hold.
+- The heuristic requires all 13 features to be in range for 450ms. It has no temporal smoothing or hysteresis beyond that hold.
 - The target windows come from one person and one camera setup. They need data from more sessions before this is a reliable pose detector.
 - 2D angles are perspective-sensitive. A near-frontal, full-body camera view is required.
 - One person is tracked at a time.

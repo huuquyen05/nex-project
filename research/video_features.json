@@ -56,11 +56,6 @@
       "median": -0.016,
       "max": 0.001
     },
-    "raised_wrist_elbow_gap": {
-      "min": 0.095,
-      "median": 0.127,
-      "max": 0.262
-    },
     "low_wrist_offset": {
       "min": -0.465,
       "median": -0.439,

@@ -52,7 +52,6 @@ VIEW_TIMES = {
     "knee_spread": 30.003,
     "knee_asym_deg": 30.003,
     "raised_wrist_lift": 27.503,
-    "raised_wrist_elbow_gap": 27.503,
     "low_wrist_offset": 27.503,
     "wrist_height_gap": 27.503,
     "raised_wrist_lateral": 30.003,
@@ -69,7 +68,6 @@ FORMULAS = {
     "knee_spread": "knee distance ÷ shoulder width",
     "knee_asym_deg": "|left knee angle − right knee angle|",
     "raised_wrist_lift": "(shoulder midpoint y − raised wrist y) ÷ torso length",
-    "raised_wrist_elbow_gap": "(raised elbow y − raised wrist y) ÷ torso length",
     "low_wrist_offset": "(low wrist y − hip midpoint y) ÷ torso length",
     "wrist_height_gap": "(low wrist y − raised wrist y) ÷ torso length",
     "raised_wrist_lateral": "|raised wrist x − shoulder midpoint x| ÷ torso length",
@@ -86,7 +84,6 @@ EXPLANATIONS = {
     "knee_spread": "How wide the knees are compared with the shoulders.",
     "knee_asym_deg": "Left/right knee bend difference; 0° is symmetric.",
     "raised_wrist_lift": "How high the raised wrist is above the shoulder midpoint.",
-    "raised_wrist_elbow_gap": "Vertical gap from the raised elbow to the raised wrist; positive means the wrist is above the elbow.",
     "low_wrist_offset": "How far the lower wrist sits from the hip midpoint.",
     "wrist_height_gap": "Vertical distance between the two wrists.",
     "raised_wrist_lateral": "How far the raised wrist is to the side of the shoulder midline.",
@@ -423,29 +420,6 @@ def render_raised_wrist_lift(draw, P, features, width, height) -> None:
     callout(draw, shifted(shoulder, 10, 20), "shoulder midpoint", FONT_SMALL, fill=CYAN)
 
 
-def render_raised_wrist_elbow_gap(draw, P, features, width, height) -> None:
-    raised, _low, _side = raised_points(features)
-    elbow = P[raised["elbow"]]
-    wrist = P[raised["wrist"]]
-    x0 = min(elbow[0], wrist[0]) - 180
-    x1 = max(elbow[0], wrist[0]) + 180
-    horizontal_guide(draw, elbow[1], x0, x1, CYAN)
-    horizontal_guide(draw, wrist[1], x0, x1, GOLD)
-    x = min(width - 240, max(elbow[0], wrist[0]) + 170)
-    arrow_line(draw, (x, elbow[1]), (x, wrist[1]), ROSE, 3)
-    spec = SPEC_BY_KEY["raised_wrist_elbow_gap"]
-    value = float(features["raised_wrist_elbow_gap"])
-    callout(
-        draw,
-        (x + 18, (elbow[1] + wrist[1]) / 2),
-        fmt_value(value, spec[3], spec[4], spec[5]),
-        FONT_LABEL,
-        fill=GREEN if in_range(value, *spec[2]) else ROSE,
-    )
-    callout(draw, shifted(elbow, 10, -24), "raised elbow", FONT_SMALL, fill=CYAN)
-    callout(draw, shifted(wrist, 10, 20), "raised wrist", FONT_SMALL, fill=GOLD)
-
-
 def render_low_wrist_offset(draw, P, features, width, height) -> None:
     _raised, low, _side = raised_points(features)
     hip = mid(P[23], P[24])
@@ -522,7 +496,6 @@ RENDERERS = {
     "knee_spread": render_knee_spread,
     "knee_asym_deg": render_knee_asym,
     "raised_wrist_lift": render_raised_wrist_lift,
-    "raised_wrist_elbow_gap": render_raised_wrist_elbow_gap,
     "low_wrist_offset": render_low_wrist_offset,
     "wrist_height_gap": render_wrist_gap,
     "raised_wrist_lateral": render_raised_wrist_lateral,

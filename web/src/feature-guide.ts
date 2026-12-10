@@ -15,7 +15,6 @@ const GUIDE_DESCRIPTIONS: Record<FeatureKey, string> = {
   kneeSpread: 'Knee distance divided by shoulder width.',
   kneeAsym: 'Absolute difference between the left and right knee angles.',
   raisedWristLift: 'Vertical lift of the raised wrist above the shoulder midpoint.',
-  raisedWristElbowGap: 'Vertical gap from the raised elbow to the raised wrist; positive means the wrist is above the elbow.',
   lowWristOffset: 'Vertical offset of the lower wrist from the hip midpoint.',
   wristGap: 'Vertical distance between the two wrists, in torso units.',
   raisedWristLateral: 'Horizontal distance from the shoulder midline to the raised wrist.',

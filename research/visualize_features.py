@@ -41,7 +41,6 @@ SPECS = [
     ("knee_spread", "Knee spread", (1.45, 2.60), 2, "×", False),
     ("knee_asym_deg", "Knee asymmetry", (0, 20), 1, "°", False),
     ("raised_wrist_lift", "Raised wrist lift", (-0.15, 0.90), 2, "TU", True),
-    ("raised_wrist_elbow_gap", "Raised wrist–elbow gap", (0.00, 0.50), 2, "TU", True),
     ("low_wrist_offset", "Low wrist offset", (-0.90, 0.00), 2, "TU", True),
     ("wrist_height_gap", "Wrist height gap", (0.25, 1.20), 2, "TU", False),
     ("raised_wrist_lateral", "Raised wrist lateral", (0.35, 1.10), 2, "×", False),
