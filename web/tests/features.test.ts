@@ -20,7 +20,7 @@ const PYTHON_KEYS: Record<FeatureKey, string> = {
   kneeSpread: 'knee_spread',
   kneeAsym: 'knee_asym_deg',
   raisedWristLift: 'raised_wrist_lift',
-  raisedElbow: 'raised_elbow_angle_deg',
+  raisedWristElbowGap: 'raised_wrist_elbow_gap',
   lowWristOffset: 'low_wrist_offset',
   wristGap: 'wrist_height_gap',
   raisedWristLateral: 'raised_wrist_lateral',

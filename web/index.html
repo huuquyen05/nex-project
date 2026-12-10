@@ -45,18 +45,78 @@
       </section>
 
       <section id="feature-panel" class="feature-panel" aria-labelledby="feature-title">
-        <header class="feature-header">
-          <div>
-            <h2 id="feature-title">Pose features</h2>
-            <p>Live values · torso-normalised · 2D landmarks</p>
-          </div>
-          <span id="feature-status" class="feature-status">NO POSE</span>
-        </header>
-        <div id="feature-list" class="feature-list"></div>
-        <p class="feature-note">
-          Hold a full match for 0.45s to trigger the effect. TU = torso unit.
-          Target windows are calibrated from the stable section of the reference clip with the Full model.
-        </p>
+        <div id="feature-tabs" class="feature-tabs" role="tablist" aria-label="Feature views">
+          <button
+            id="feature-tab-live"
+            class="feature-tab is-active"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            aria-controls="feature-live"
+            tabindex="0"
+          >
+            Live
+          </button>
+          <button
+            id="feature-tab-guide"
+            class="feature-tab"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="feature-guide-panel"
+            tabindex="-1"
+          >
+            Feature guide
+          </button>
+        </div>
+
+        <div
+          id="feature-live"
+          class="feature-tab-panel"
+          role="tabpanel"
+          aria-labelledby="feature-tab-live"
+        >
+          <header class="feature-header">
+            <div>
+              <h2 id="feature-title">Pose features</h2>
+              <p>Live values · torso-normalised · 2D landmarks</p>
+            </div>
+            <span id="feature-status" class="feature-status">NO POSE</span>
+          </header>
+          <div id="feature-list" class="feature-list"></div>
+          <p class="feature-note">
+            Hold a full match for 0.45s to trigger the effect. TU = torso unit.
+            Target windows are calibrated from the stable section of the reference clip with the Full model.
+          </p>
+        </div>
+
+        <div
+          id="feature-guide-panel"
+          class="feature-tab-panel"
+          role="tabpanel"
+          aria-labelledby="feature-tab-guide"
+          hidden
+        >
+          <header class="feature-header">
+            <div>
+              <h2>Feature guide</h2>
+              <p>14 features · geometry, target range, and an example frame</p>
+            </div>
+            <a
+              class="feature-guide-atlas"
+              href="/feature-guide/feature_atlas.jpg"
+              target="_blank"
+              rel="noopener"
+            >
+              Open atlas
+            </a>
+          </header>
+          <p class="feature-guide-intro">
+            Each card shows the measured geometry on <code>test_video.mov</code> with its
+            target window. Click a diagram for full resolution.
+          </p>
+          <div id="feature-guide-grid" class="feature-guide-grid"></div>
+        </div>
       </section>
 
       <p class="hint">Processing happens entirely in your browser.</p>

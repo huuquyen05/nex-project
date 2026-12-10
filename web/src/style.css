@@ -202,6 +202,136 @@ button:focus-visible {
   background: rgba(20, 18, 11, 0.42);
 }
 
+.feature-tabs {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid rgba(155, 228, 240, 0.1);
+}
+
+.feature-tab {
+  min-height: 0;
+  padding: 7px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: #667c87;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: transparent;
+  cursor: pointer;
+}
+
+.feature-tabs .feature-tab:hover {
+  color: #eaf8fb;
+  background: transparent;
+}
+
+.feature-tab.is-active {
+  border-bottom-color: #69e7f6;
+  color: #69e7f6;
+  background: transparent;
+}
+
+.feature-tabs .feature-tab.is-active:hover {
+  color: #69e7f6;
+}
+
+.feature-tab:focus-visible {
+  outline: 1px solid rgba(105, 231, 246, 0.6);
+  outline-offset: 2px;
+}
+
+.feature-tab-panel[hidden] {
+  display: none;
+}
+
+.feature-guide-atlas {
+  padding: 5px 9px;
+  border: 1px solid rgba(105, 231, 246, 0.22);
+  border-radius: 999px;
+  color: #69e7f6;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.feature-guide-atlas:hover {
+  background: rgba(105, 231, 246, 0.08);
+}
+
+.feature-guide-intro {
+  margin: 10px 0 0;
+  color: #667c87;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.feature-guide-intro code {
+  color: #a7b9c1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.feature-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.feature-guide-card {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid rgba(155, 228, 240, 0.12);
+  border-radius: 10px;
+  background: rgba(3, 8, 14, 0.6);
+}
+
+.feature-guide-media {
+  display: block;
+  background: #04080d;
+}
+
+.feature-guide-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.feature-guide-media:hover img {
+  opacity: 0.92;
+}
+
+.feature-guide-body {
+  padding: 10px 12px 12px;
+  border-top: 1px solid rgba(155, 228, 240, 0.1);
+}
+
+.feature-guide-title {
+  margin: 0;
+  color: #eaf8fb;
+  font-size: 11px;
+}
+
+.feature-guide-range {
+  margin: 4px 0 0;
+  color: #69e7f6;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+}
+
+.feature-guide-description {
+  margin: 7px 0 0;
+  color: #7f949e;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
 .feature-header {
   display: flex;
   gap: 16px;
@@ -327,6 +457,10 @@ button:focus-visible {
 
 @media (max-width: 760px) {
   .feature-list {
+    grid-template-columns: 1fr;
+  }
+
+  .feature-guide-grid {
     grid-template-columns: 1fr;
   }
 

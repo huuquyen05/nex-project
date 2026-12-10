@@ -21,6 +21,7 @@ Open <http://127.0.0.1:5173> and click **Start camera**.
 
 - Mirrored webcam preview with a toggleable skeleton overlay.
 - 14 scale-normalised 2D features shown live.
+- Feature guide tab with one geometry diagram, target window, and example frame per feature.
 - Each feature is marked green when it falls inside its target window.
 - `POSE MATCH` is shown when the full body is visible and all 14 features are in range.
 - Target windows are calibrated on the stable part of the reference clip.
@@ -50,6 +51,7 @@ Relevant code:
 - [`web/src/pose/landmarks.ts`](web/src/pose/landmarks.ts) — named pose landmark indices and side maps
 - [`web/src/lib/geometry.ts`](web/src/lib/geometry.ts) — shared 2D geometry helpers
 - [`web/src/feature-panel.ts`](web/src/feature-panel.ts) — live readout UI
+- [`web/src/feature-guide.ts`](web/src/feature-guide.ts) — feature guide tab and diagrams
 - [`web/src/main.ts`](web/src/main.ts) — camera, pose loop, skeleton overlay, trigger
 - [`web/src/effect/cutout.ts`](web/src/effect/cutout.ts) — mask cutout, red silhouettes, erased background plate
 - [`web/src/effect/effect-controller.ts`](web/src/effect/effect-controller.ts) — effect timeline and compositing
@@ -95,7 +97,6 @@ The initial feature assumptions were corrected by this test:
 
 | Initial assumption | Measured target |
 |---|---|
-| Raised elbow 40–145° | **38–89°** (much more bent) |
 | Raised wrist clearly above shoulder | **Wrist around shoulder height** (−0.04 to 0.00 TU); palm/fingers extend above |
 | Low hand near hip level | **Low wrist above the hip** by 0.39–0.47 torso units |
 | Hips at/below knees | Hips slightly **above** knees in this camera view: hip depth −0.14 to −0.09 |

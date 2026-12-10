@@ -56,10 +56,10 @@
       "median": -0.016,
       "max": 0.001
     },
-    "raised_elbow_angle_deg": {
-      "min": 37.999,
-      "median": 73.033,
-      "max": 89.127
+    "raised_wrist_elbow_gap": {
+      "min": 0.095,
+      "median": 0.127,
+      "max": 0.262
     },
     "low_wrist_offset": {
       "min": -0.465,

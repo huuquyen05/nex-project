@@ -6,6 +6,7 @@ import {
 } from '@mediapipe/tasks-vision';
 import { EffectController } from './effect/effect-controller';
 import { extractFeatures, type FeatureResult } from './features';
+import { FeatureGuide, setupFeatureTabs } from './feature-guide';
 import { FeaturePanel } from './feature-panel';
 import './style.css';
 
@@ -52,6 +53,8 @@ const stage = requireElement<HTMLElement>('stage');
 const effectButton = requireElement<HTMLButtonElement>('effect-button');
 const poseToggle = requireElement<HTMLButtonElement>('pose-toggle');
 const featurePanel = new FeaturePanel();
+setupFeatureTabs();
+new FeatureGuide();
 
 const context = getCanvasContext();
 
