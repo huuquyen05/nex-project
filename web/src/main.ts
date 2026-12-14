@@ -8,6 +8,7 @@ import { EffectController } from './effect/effect-controller';
 import { extractFeatures, type FeatureResult } from './features';
 import { FeatureGuide, setupFeatureTabs } from './feature-guide';
 import { FeaturePanel } from './feature-panel';
+import { BODY_CONNECTIONS } from './pose/landmarks';
 import './style.css';
 
 const CANVAS_WIDTH = 1280;
@@ -15,27 +16,6 @@ const CANVAS_HEIGHT = 720;
 const INFERENCE_INTERVAL_MS = 1000 / 30;
 const MATCH_HOLD_MS = 450;
 const POSE_MODEL_PATH = '/models/pose_landmarker_full.task';
-
-const BODY_CONNECTIONS = [
-  [11, 12],
-  [11, 13],
-  [13, 15],
-  [12, 14],
-  [14, 16],
-  [11, 23],
-  [12, 24],
-  [23, 24],
-  [23, 25],
-  [25, 27],
-  [24, 26],
-  [26, 28],
-  [27, 29],
-  [29, 31],
-  [27, 31],
-  [28, 30],
-  [30, 32],
-  [28, 32],
-] as const;
 
 function requireElement<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);

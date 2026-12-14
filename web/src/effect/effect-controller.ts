@@ -1,11 +1,13 @@
+import { distance, midpoint } from '../lib/geometry';
+import { BODY_CONNECTIONS, POSE_LANDMARK, POSE_LANDMARK_COUNT } from '../pose/landmarks';
 import { createCutoutSprite, type CutoutSprite } from './cutout';
 import { ParticleField } from './particles';
 import { createSigil } from './sigil';
 import type { EffectCallbacks, EffectTriggerInput, ScreenPoint } from './types';
+import { TAU, clamp, easeOutCubic, mulberry32, smoothstep } from './utils';
 
 const DURATION_S = 3.6;
 const COOLDOWN_S = 1.2;
-const TAU = Math.PI * 2;
 
 interface Beam {
   offset: number;
@@ -28,40 +30,6 @@ interface FloorAnchor {
   bodyWidth: number;
   bodyCenter: ScreenPoint;
   raisedWrist: ScreenPoint;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
-function smoothstep(edge0: number, edge1: number, value: number): number {
-  if (edge0 === edge1) return value < edge0 ? 0 : 1;
-  const x = clamp((value - edge0) / (edge1 - edge0), 0, 1);
-  return x * x * (3 - 2 * x);
-}
-
-function easeOutCubic(value: number): number {
-  return 1 - (1 - clamp(value, 0, 1)) ** 3;
-}
-
-function midpoint(a: ScreenPoint, b: ScreenPoint): ScreenPoint {
-  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-}
-
-function distance(a: ScreenPoint, b: ScreenPoint): number {
-  return Math.hypot(a.x - b.x, a.y - b.y);
-}
-
-function mulberry32(seed: number): () => number {
-  let value = seed;
-  return () => {
-    value |= 0;
-    value = (value + 0x6d2b79f5) | 0;
-    let t = value;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 export class EffectController {
@@ -107,22 +75,35 @@ export class EffectController {
   }
 
   trigger(input: EffectTriggerInput): boolean {
-    if (!this.canTrigger(input.now) || input.points.length < 33) return false;
+    if (!this.canTrigger(input.now) || input.points.length < POSE_LANDMARK_COUNT) return false;
 
     const points = input.points;
-    const shoulderMid = midpoint(points[11], points[12]);
-    const hipMid = midpoint(points[23], points[24]);
+    const shoulderMid = midpoint(
+      points[POSE_LANDMARK.LEFT_SHOULDER],
+      points[POSE_LANDMARK.RIGHT_SHOULDER],
+    );
+    const hipMid = midpoint(points[POSE_LANDMARK.LEFT_HIP], points[POSE_LANDMARK.RIGHT_HIP]);
     const torso = distance(shoulderMid, hipMid);
-    const stance = distance(points[27], points[28]);
+    const stance = distance(points[POSE_LANDMARK.LEFT_ANKLE], points[POSE_LANDMARK.RIGHT_ANKLE]);
     if (torso < 20 || stance < 10) return false;
 
     const raisedWrist =
-      input.raisedSide === 'right' ? points[16] : points[15];
+      input.raisedSide === 'right'
+        ? points[POSE_LANDMARK.RIGHT_WRIST]
+        : points[POSE_LANDMARK.LEFT_WRIST];
 
     // The two heels and two toe tips define the grounded footprint. The sigil
     // is centred on their average and its diameter is three toe spans.
-    const footPoints = [29, 30, 31, 32].map((index) => points[index]);
-    const toeSpan = distance(points[31], points[32]);
+    const footPoints = [
+      POSE_LANDMARK.LEFT_HEEL,
+      POSE_LANDMARK.RIGHT_HEEL,
+      POSE_LANDMARK.LEFT_FOOT_INDEX,
+      POSE_LANDMARK.RIGHT_FOOT_INDEX,
+    ].map((index) => points[index]);
+    const toeSpan = distance(
+      points[POSE_LANDMARK.LEFT_FOOT_INDEX],
+      points[POSE_LANDMARK.RIGHT_FOOT_INDEX],
+    );
     const radius = toeSpan * 1.5;
     const floorCenter = {
       x: footPoints.reduce((sum, point) => sum + point.x, 0) / footPoints.length,
@@ -151,7 +132,13 @@ export class EffectController {
     const seed = Math.floor(input.now) % 100000;
     const random = mulberry32(seed);
     this.particles.build(
-      [raisedWrist, points[27], points[28], hipMid, shoulderMid],
+      [
+        raisedWrist,
+        points[POSE_LANDMARK.LEFT_ANKLE],
+        points[POSE_LANDMARK.RIGHT_ANKLE],
+        hipMid,
+        shoulderMid,
+      ],
       this.ctx.canvas.width,
       this.ctx.canvas.height,
       seed,
@@ -216,12 +203,6 @@ export class EffectController {
   private drawPoseOverlay(): void {
     if (!this.poseOverlay || !this.posePoints) return;
     const points = this.posePoints;
-    const connections: Array<[number, number]> = [
-      [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
-      [11, 23], [12, 24], [23, 24], [23, 25], [25, 27],
-      [24, 26], [26, 28], [27, 29], [29, 31], [27, 31],
-      [28, 30], [30, 32], [28, 32],
-    ];
     const ctx = this.ctx;
     ctx.save();
     ctx.globalCompositeOperation = 'source-over';
@@ -229,7 +210,7 @@ export class EffectController {
     ctx.lineJoin = 'round';
     ctx.strokeStyle = 'rgba(2, 8, 12, 0.75)';
     ctx.lineWidth = 6;
-    for (const [start, end] of connections) {
+    for (const [start, end] of BODY_CONNECTIONS) {
       ctx.beginPath();
       ctx.moveTo(points[start].x, points[start].y);
       ctx.lineTo(points[end].x, points[end].y);
@@ -237,13 +218,13 @@ export class EffectController {
     }
     ctx.strokeStyle = 'rgba(105, 231, 246, 0.9)';
     ctx.lineWidth = 2;
-    for (const [start, end] of connections) {
+    for (const [start, end] of BODY_CONNECTIONS) {
       ctx.beginPath();
       ctx.moveTo(points[start].x, points[start].y);
       ctx.lineTo(points[end].x, points[end].y);
       ctx.stroke();
     }
-    for (let index = 11; index < points.length; index += 1) {
+    for (let index = POSE_LANDMARK.LEFT_SHOULDER; index < points.length; index += 1) {
       ctx.fillStyle = '#f2fbff';
       ctx.strokeStyle = 'rgba(2, 8, 12, 0.8)';
       ctx.lineWidth = 2;
