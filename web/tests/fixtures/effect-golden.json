@@ -1,0 +1,69 @@
+{
+  "frames": [
+    {
+      "seconds": 0.1,
+      "ops": 426,
+      "counts": {
+        "save": 18,
+        "translate": 11,
+        "scale": 6,
+        "drawImage": 9,
+        "fillRect": 16,
+        "createRadialGradient": 3,
+        "restore": 18,
+        "beginPath": 86,
+        "arc": 27,
+        "fill": 23,
+        "rotate": 6,
+        "stroke": 85,
+        "moveTo": 59,
+        "lineTo": 59
+      },
+      "hash": "e052252ca136dad3"
+    },
+    {
+      "seconds": 1,
+      "ops": 682,
+      "counts": {
+        "save": 35,
+        "translate": 29,
+        "scale": 8,
+        "drawImage": 9,
+        "fillRect": 42,
+        "createRadialGradient": 3,
+        "restore": 35,
+        "beginPath": 122,
+        "arc": 29,
+        "fill": 23,
+        "rotate": 22,
+        "stroke": 121,
+        "createLinearGradient": 18,
+        "moveTo": 93,
+        "lineTo": 93
+      },
+      "hash": "43a416444ba75178"
+    },
+    {
+      "seconds": 3,
+      "ops": 453,
+      "counts": {
+        "save": 15,
+        "translate": 9,
+        "scale": 5,
+        "drawImage": 9,
+        "fillRect": 25,
+        "createRadialGradient": 3,
+        "restore": 15,
+        "beginPath": 88,
+        "arc": 25,
+        "fill": 23,
+        "rotate": 5,
+        "stroke": 87,
+        "createLinearGradient": 18,
+        "moveTo": 63,
+        "lineTo": 63
+      },
+      "hash": "8173e217360208d4"
+    }
+  ]
+}

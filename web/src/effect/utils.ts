@@ -1,5 +1,7 @@
 /** Numeric helpers shared by the effect pipeline: easing, clamping, and seeded randomness. */
 
+import type { Rgb } from './types';
+
 export const TAU = Math.PI * 2;
 
 export function clamp(value: number, min: number, max: number): number {
@@ -12,8 +14,26 @@ export function smoothstep(edge0: number, edge1: number, value: number): number 
   return x * x * (3 - 2 * x);
 }
 
+/**
+ * Fade-in/fade-out window for one effect layer: 0 before `inStart`, 1 between
+ * `inEnd` and `outStart`, and 0 again after `outEnd`.
+ */
+export function envelope(
+  time: number,
+  inStart: number,
+  inEnd: number,
+  outStart: number,
+  outEnd: number,
+): number {
+  return smoothstep(inStart, inEnd, time) * (1 - smoothstep(outStart, outEnd, time));
+}
+
 export function easeOutCubic(value: number): number {
   return 1 - (1 - clamp(value, 0, 1)) ** 3;
+}
+
+export function rgba(color: Rgb, alpha: number): string {
+  return `rgba(${color.r}, ${color.g}, ${color.b}, ${alpha})`;
 }
 
 /** Deterministic PRNG so every effect run is reproducible from its trigger time. */

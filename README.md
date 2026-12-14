@@ -53,9 +53,12 @@ Relevant code:
 - [`web/src/feature-panel.ts`](web/src/feature-panel.ts) — live readout UI
 - [`web/src/feature-guide.ts`](web/src/feature-guide.ts) — feature guide tab and diagrams
 - [`web/src/main.ts`](web/src/main.ts) — camera, pose loop, skeleton overlay, trigger
+- [`web/src/effect/effect-controller.ts`](web/src/effect/effect-controller.ts) — effect lifecycle: trigger gating, timeline, cooldown
+- [`web/src/effect/scene.ts`](web/src/effect/scene.ts) — pose anchors and the seeded beams, glitch bars, and particles for one trigger
+- [`web/src/effect/layers.ts`](web/src/effect/layers.ts) — the composited draw layers, in order, with their fade windows
 - [`web/src/effect/cutout.ts`](web/src/effect/cutout.ts) — mask cutout, red silhouettes, erased background plate
-- [`web/src/effect/effect-controller.ts`](web/src/effect/effect-controller.ts) — effect timeline and compositing
 - [`web/src/effect/sigil.ts`](web/src/effect/sigil.ts) — procedural white sigil texture
+- [`web/src/effect/utils.ts`](web/src/effect/utils.ts) — easing, fade envelope, and seeded PRNG helpers
 
 ## Application flow
 
@@ -179,6 +182,8 @@ cd web
 npm test
 npm run build
 ```
+
+The effect pipeline has a recorded-frame test. [`web/tests/effect.test.ts`](web/tests/effect.test.ts) replays a synthetic trigger and compares the exact canvas call sequence against [`web/tests/fixtures/effect-golden.json`](web/tests/fixtures/effect-golden.json), so structural refactors cannot silently change what is drawn. To re-record after an intentional visual change, set `RECORD` to `true` in that file, run `npx vitest run tests/effect.test.ts`, copy the logged `GOLDEN` line into the fixture, and set `RECORD` back to `false`.
 
 ## Notes and limitations
 
