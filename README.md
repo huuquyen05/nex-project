@@ -185,6 +185,27 @@ npm run build
 
 The effect pipeline has a recorded-frame test. [`web/tests/effect.test.ts`](web/tests/effect.test.ts) replays a synthetic trigger and compares the exact canvas call sequence against [`web/tests/fixtures/effect-golden.json`](web/tests/fixtures/effect-golden.json), so structural refactors cannot silently change what is drawn. To re-record after an intentional visual change, set `RECORD` to `true` in that file, run `npx vitest run tests/effect.test.ts`, copy the logged `GOLDEN` line into the fixture, and set `RECORD` back to `false`.
 
+## Documentation images
+
+The diagrams in `docs/` are generated, not hand-drawn. Run these from the repository root; each writes its image deterministically.
+
+| Image | Generator | Needs |
+|---|---|---|
+| [`docs/effect-layers.png`](docs/effect-layers.png) | [`research/annotate_effect.py`](research/annotate_effect.py) | `research/effect_keyframe.jpg` |
+| [`docs/effect-cutout.png`](docs/effect-cutout.png) | [`research/cutout_demo.py`](research/cutout_demo.py) | the reference clip and the Full model |
+| [`docs/effect-draw-steps.png`](docs/effect-draw-steps.png) | [`research/visualize_effect_layers.py`](research/visualize_effect_layers.py) | the reference clip and the Full model |
+| [`docs/pose-model-comparison.png`](docs/pose-model-comparison.png) | [`research/visualize_model_comparison.py`](research/visualize_model_comparison.py) | `research/model_comparison.json` and the three task files |
+| [`docs/application-flow.png`](docs/application-flow.png) | `dot -Tpng docs/application-flow.dot` | Graphviz |
+
+```bash
+uv run python research/annotate_effect.py
+uv run python research/cutout_demo.py
+uv run python research/visualize_effect_layers.py
+uv run python research/visualize_model_comparison.py
+```
+
+The three effect figures replay the canvas pipeline in Python rather than in a browser, so gradient interpolation and blur are approximations; the structure, ordering, and timing match [`web/src/effect/layers.ts`](web/src/effect/layers.ts).
+
 ## Notes and limitations
 
 - MediaPipe runs with the CPU delegate. Browser-side inference and effect FPS have not been benchmarked across devices.
